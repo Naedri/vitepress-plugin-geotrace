@@ -106,7 +106,22 @@ function download(): void {
   top: 10px;
   right: 10px;
   z-index: 1;
-  padding: 4px 10px;
+
+  border-radius: 20px;
+  padding: 0 20px;
+  line-height: 38px;
+  font-size: 14px;
+
+  color: var(--vp-button-alt-text);
+  background-color: var(--vp-button-alt-bg);
   cursor: pointer;
+
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--vp-button-alt-hover-border);
+    color: var(--vp-button-alt-hover-text);
+    background-color: var(--vp-button-alt-hover-bg);
+  }
 }
 </style>

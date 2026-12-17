@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FeatureCollection } from "geojson";
@@ -10,9 +10,11 @@ import { kml, gpx } from "@tmcw/togeojson";
 const CACHE_DIR = join(tmpdir(), "geotrace-cache");
 
 function readCache(key: string): FeatureCollection | undefined {
-  const path = join(CACHE_DIR, `${key}.json`);
-  if (!existsSync(path)) return undefined;
-  return JSON.parse(readFileSync(path, "utf8")) as FeatureCollection;
+  try {
+    return JSON.parse(readFileSync(join(CACHE_DIR, `${key}.json`), "utf8")) as FeatureCollection;
+  } catch {
+    return undefined;
+  }
 }
 
 function writeCache(key: string, data: FeatureCollection): void {

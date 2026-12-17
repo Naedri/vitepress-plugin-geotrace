@@ -20,7 +20,7 @@ const props = withDefaults(
     // Build-time resolved style (global defaults merged with per-block overrides), JSON-encoded
     styleJson?: string;
   }>(),
-  { color: "#ff6600", provider: "osm", apiKey: "", styleJson: "" },
+  { color: "", provider: "osm", apiKey: "", styleJson: "" },
 );
 
 const container = ref<HTMLElement>();
@@ -32,7 +32,10 @@ const traceStyle: TraceStyle = props.styleJson
   : {};
 // Resolved style for the current theme (keeps the legacy `color` prop working)
 const styleForTheme = () =>
-  resolveTraceStyle({ lineColor: props.color, ...traceStyle }, isDark.value);
+  resolveTraceStyle(
+    { ...(props.color ? { lineColor: props.color } : {}), ...traceStyle },
+    isDark.value,
+  );
 
 function tiles() {
   const preset = providers[props.provider];
@@ -40,6 +43,7 @@ function tiles() {
   return preset(props.apiKey || undefined);
 }
 
+const loadError = ref(false);
 let geojson: FeatureCollection | undefined =
   typeof props.data === "string"
     ? (JSON.parse(decodeURIComponent(props.data)) as FeatureCollection)
@@ -88,7 +92,12 @@ onMounted(async () => {
   if (!container.value) return;
   // Remote GeoJSON src: fetch client-side (KML remote is refused at build time)
   if (!geojson && /^https?:\/\/.+\.geojson($|\?)/.test(props.sourceFile)) {
-    geojson = (await fetch(props.sourceFile).then((r) => r.json())) as FeatureCollection;
+    try {
+      geojson = (await (await fetch(props.sourceFile)).json()) as FeatureCollection;
+    } catch {
+      loadError.value = true;
+      return;
+    }
   }
   const style = tiles();
   map = new maplibregl.Map({
@@ -122,8 +131,16 @@ function download(): void {
 
 <template>
   <div class="geotrace">
-    <div ref="container" class="geotrace-map" />
-    <button class="geotrace-download" type="button" @click="download">Download trace</button>
+    <p v-if="loadError" class="geotrace-error">Failed to load trace: {{ sourceFile }}</p>
+    <div v-else ref="container" class="geotrace-map" />
+    <button
+      v-if="!sourceFile.startsWith('http')"
+      class="geotrace-download"
+      type="button"
+      @click="download"
+    >
+      Download trace
+    </button>
   </div>
 </template>
 
@@ -134,6 +151,14 @@ function download(): void {
 .geotrace-map {
   height: 400px;
   width: 100%;
+}
+.geotrace-error {
+  height: 400px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vp-c-text-2);
 }
 .geotrace-download {
   position: absolute;

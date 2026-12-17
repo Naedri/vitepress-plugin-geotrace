@@ -12,6 +12,8 @@ export function traceCoords(geojson: FeatureCollection): Position[] {
       coords.push(...(geom.coordinates as Position[]));
     } else if (geom.type === "MultiLineString" || geom.type === "Polygon") {
       coords.push(...(geom.coordinates.flat() as Position[]));
+    } else if (geom.type === "MultiPolygon") {
+      coords.push(...(geom.coordinates.flat(2) as Position[]));
     }
   }
   return coords;

@@ -24,6 +24,34 @@ describe("traceCoords", () => {
     ]);
   });
 
+  it("flattens MultiPolygon coordinates", () => {
+    const coords = traceCoords(
+      fc({
+        type: "MultiPolygon",
+        coordinates: [
+          [
+            [
+              [0, 0],
+              [1, 1],
+            ],
+          ],
+          [
+            [
+              [2, 2],
+              [3, 3],
+            ],
+          ],
+        ],
+      }),
+    );
+    expect(coords).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ]);
+  });
+
   it("flattens MultiLineString and skips missing geometry", () => {
     const fc2: FeatureCollection = {
       type: "FeatureCollection",

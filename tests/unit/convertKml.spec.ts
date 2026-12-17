@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { convertKml } from "../../src/build/convertKml";
@@ -30,6 +33,15 @@ describe("convertKml", () => {
     const first = convertKml(fixture("trace.kml"));
     const second = convertKml(fixture("trace.kml"));
     expect(second).toEqual(first);
+  });
+
+  it("recovers from a corrupted cache entry", () => {
+    const content = readFileSync(fixture("trace.kml"), "utf8");
+    const key = createHash("sha256").update(content).digest("hex").slice(0, 16);
+    const cacheFile = join(tmpdir(), "geotrace-cache", `${key}.json`);
+    writeFileSync(cacheFile, "{corrupted");
+    expect(convertKml(fixture("trace.kml"))).toHaveProperty("type", "FeatureCollection");
+    writeFileSync(cacheFile, JSON.stringify(convertKml(fixture("trace.kml"))));
   });
 });
 

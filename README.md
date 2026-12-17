@@ -24,6 +24,10 @@ In `.vitepress/config.ts`:
 - Import `geoTracePlugin`
 - Register it in `markdown.config` with a `srcRoot` option (directory holding the trace files)
 
+> The map provider API key (if any) is embedded in the built pages and visible to
+> every visitor — client-side maps require it. Restrict it by domain/referrer in
+> your provider's console.
+
 ```ts
 import { geoTracePlugin } from "vitepress-plugin-geotrace";
 

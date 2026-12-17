@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { defineGeoConfig } from "../../src/config/defineGeoConfig";
 import { providers } from "../../src/config/providers";
 
@@ -11,8 +11,11 @@ describe("defineGeoConfig", () => {
     delete process.env.TEST_GEO_KEY;
   });
 
-  it("throws when the env var is missing", () => {
-    expect(() => defineGeoConfig({ apiKeyEnv: "TEST_GEO_MISSING" })).toThrow(/not set/);
+  it("warns when the env var is missing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    defineGeoConfig({ apiKeyEnv: "TEST_GEO_MISSING" });
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/not set/));
+    warn.mockRestore();
   });
 
   it("passes through a keyless config", () => {

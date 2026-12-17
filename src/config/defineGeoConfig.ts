@@ -14,7 +14,7 @@ export function defineGeoConfig(config: GeoConfig): GeoConfig & { apiKey?: strin
   if (config.traceStyle) assertValidTraceStyle(config.traceStyle, "defineGeoConfig");
   const apiKey = config.apiKeyEnv ? process.env[config.apiKeyEnv] : undefined;
   if (config.apiKeyEnv && !apiKey) {
-    throw new Error(`defineGeoConfig: environment variable ${config.apiKeyEnv} is not set`);
+    console.warn(`defineGeoConfig: environment variable ${config.apiKeyEnv} is not set`);
   }
   return { ...config, apiKey };
 }

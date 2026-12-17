@@ -52,6 +52,18 @@ describe("geoTracePlugin", () => {
     );
   });
 
+  it("parses per-theme sub-blocks inside a :::geo block", () => {
+    const html = md().render(
+      ':::geo\nsrc: trace.kml\nlight:\n  lineColor: "#1565c0"\ndark:\n  lineColor: "#4fc3f7"\n  lineWeight: 4\n:::\n',
+    );
+    const style = JSON.parse(decodeURIComponent(html.match(/style-json="([^"]+)"/)![1])) as {
+      light?: { lineColor?: string };
+      dark?: { lineColor?: string; lineWeight?: number };
+    };
+    expect(style.light).toEqual({ lineColor: "#1565c0" });
+    expect(style.dark).toEqual({ lineColor: "#4fc3f7", lineWeight: 4 });
+  });
+
   it("throws on a remote KML src", () => {
     expect(() => md().render(":::geo\nsrc: https://example.com/trace.kml\n:::\n")).toThrow(
       /Remote KML/,

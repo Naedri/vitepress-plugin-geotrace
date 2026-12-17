@@ -12,13 +12,31 @@ export interface GeoTracePluginOptions {
   geoConfig?: GeoConfig & { apiKey?: string };
 }
 
-// Parse `key: value` lines, stripping surrounding quotes
-function parseProps(lines: string[]): Record<string, string> {
-  const props: Record<string, string> = {};
+// Parse `key: value` lines, stripping surrounding quotes.
+// Supports per-theme sub-blocks: a `light:` or `dark:` line followed by
+// indented `key: value` lines is nested into a theme object.
+function clean(raw: string): string {
+  return raw.trim().replace(/^["']|["']$/g, "");
+}
+
+function parseProps(lines: string[]): Record<string, string | Record<string, string>> {
+  const props: Record<string, string | Record<string, string>> = {};
+  let theme: "light" | "dark" | undefined;
   for (const line of lines) {
-    const match = line.match(/^(\w+):\s*(.+)$/);
-    if (match) {
-      props[match[1]] = match[2].trim().replace(/^["']|["']$/g, "");
+    const themeMatch = line.match(/^(light|dark):\s*$/);
+    if (themeMatch) {
+      theme = themeMatch[1] as "light" | "dark";
+      props[theme] ??= {};
+      continue;
+    }
+    const match = line.match(/^(\s*)(\w+):\s*(.+)$/);
+    if (!match) continue;
+    const [, ws, key, raw] = match;
+    if (theme && ws.length > 0) {
+      (props[theme] as Record<string, string>)[key] = clean(raw);
+    } else {
+      theme = undefined;
+      props[key] = clean(raw);
     }
   }
   return props;
@@ -43,10 +61,15 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       .split("\n")
       .filter(Boolean);
     const props = parseProps(content);
-    if (!props.src) {
+    const prop = (key: string): string | undefined => {
+      const value = props[key];
+      return typeof value === "string" ? value : undefined;
+    };
+    const src = prop("src");
+    if (!src) {
       throw new Error(":::geo block requires a `src` property");
     }
-    if (/^https?:\/\/.+\.(kml|gpx)($|\?)/.test(props.src)) {
+    if (/^https?:\/\/.+\.(kml|gpx)($|\?)/.test(src)) {
       throw new Error(
         "Remote KML/GPX files are not supported; use a local file or a remote .geojson",
       );
@@ -54,14 +77,29 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
 
     // Per-block style overrides, merged over the global traceStyle
     const blockStyle: TraceStyle = {};
-    if (props.color) blockStyle.lineColor = props.color;
-    if (props.lineColor) blockStyle.lineColor = props.lineColor;
-    if (props.lineWeight) blockStyle.lineWeight = Number(props.lineWeight);
-    if (props.fillColor) blockStyle.fillColor = props.fillColor;
-    if (props.fillOpacity) blockStyle.fillOpacity = Number(props.fillOpacity);
-    assertValidTraceStyle(blockStyle, `:::geo block "${props.src}"`);
+    if (prop("color")) blockStyle.lineColor = prop("color");
+    if (prop("lineColor")) blockStyle.lineColor = prop("lineColor");
+    if (prop("lineWeight")) blockStyle.lineWeight = Number(prop("lineWeight"));
+    if (prop("fillColor")) blockStyle.fillColor = prop("fillColor");
+    if (prop("fillOpacity")) blockStyle.fillOpacity = Number(prop("fillOpacity"));
+    for (const theme of ["light", "dark"] as const) {
+      const nested = props[theme];
+      if (typeof nested !== "object") continue;
+      const themeStyle: TraceStyle = { ...blockStyle[theme], ...nested };
+      if (themeStyle.lineWeight !== undefined)
+        themeStyle.lineWeight = Number(themeStyle.lineWeight);
+      if (themeStyle.fillOpacity !== undefined)
+        themeStyle.fillOpacity = Number(themeStyle.fillOpacity);
+      blockStyle[theme] = themeStyle;
+    }
+    assertValidTraceStyle(blockStyle, `:::geo block "${src}"`);
 
     const style: TraceStyle = { ...(options.geoConfig?.traceStyle ?? {}), ...blockStyle };
+    for (const theme of ["light", "dark"] as const) {
+      if (blockStyle[theme]) {
+        style[theme] = { ...options.geoConfig?.traceStyle?.[theme], ...blockStyle[theme] };
+      }
+    }
     // A flat per-block value wins over the global per-theme values for the same property
     for (const theme of ["light", "dark"] as const) {
       for (const key of Object.keys(blockStyle) as Array<keyof TraceStyle>) {
@@ -71,11 +109,11 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
 
     // Remote srcs are fetched client-side by the component (GeoJSON only)
     const attrs = [
-      props.src.startsWith("http")
+      src.startsWith("http")
         ? ""
-        : `data="${encodeURIComponent(JSON.stringify(convertKml(resolve(options.srcRoot, props.src.replace(/^\//, "")))))}"`,
-      `source-file="${props.src}"`,
-      props.color || props.lineColor ? `color="${props.lineColor ?? props.color}"` : "",
+        : `data="${encodeURIComponent(JSON.stringify(convertKml(resolve(options.srcRoot, src.replace(/^\//, "")))))}"`,
+      `source-file="${src}"`,
+      prop("color") || prop("lineColor") ? `color="${prop("lineColor") ?? prop("color")}"` : "",
       `style-json="${encodeURIComponent(JSON.stringify(style))}"`,
       options.geoConfig?.provider ? `provider="${options.geoConfig.provider}"` : "",
       options.geoConfig?.apiKey ? `api-key="${options.geoConfig.apiKey}"` : "",

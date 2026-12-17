@@ -11,12 +11,18 @@ importers:
       '@tmcw/togeojson':
         specifier: ^7.1.4
         version: 7.1.4
+      '@types/geojson':
+        specifier: ^7946.0.16
+        version: 7946.0.16
       '@types/markdown-it':
         specifier: ^14.2.0
         version: 14.2.0
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      '@xmldom/xmldom':
+        specifier: ^0.9.12
+        version: 0.9.12
       lint-staged:
         specifier: ^15.5.2
         version: 15.5.2
@@ -1079,6 +1085,10 @@ packages:
 
   '@vueuse/shared@12.8.2':
     resolution: {integrity: sha512-dznP38YzxZoNloI0qpEfpkms8knDtaoQ6Y/sfS0L7Yki4zh40LFHEhur0odJC6xTHG5dxWVPiUWBXn+wCG2s5w==}
+
+  '@xmldom/xmldom@0.9.12':
+    resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
+    engines: {node: '>=14.6'}
 
   algoliasearch@5.68.0:
     resolution: {integrity: sha512-a+yQLFThLYFkd+VWw8q4Itwk0lIKAaKnAstgow2ogWwtOa9JR0qQP4xMD63aln0Mt4TkntveiGZuYR66ycNfzg==}
@@ -2600,6 +2610,8 @@ snapshots:
       vue: 3.5.47(typescript@5.9.3)
     transitivePeerDependencies:
       - typescript
+
+  '@xmldom/xmldom@0.9.12': {}
 
   algoliasearch@5.68.0:
     dependencies:

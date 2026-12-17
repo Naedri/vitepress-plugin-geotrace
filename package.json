@@ -54,9 +54,12 @@
     "pre-push": "pnpm run format:check && pnpm run lint"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,vue,json,md}": [
+    "*.{js,jsx,ts,tsx,vue}": [
       "oxfmt --write",
       "oxlint --fix"
+    ],
+    "*.{md,json,css,html}": [
+      "oxfmt --write"
     ]
   }
 }

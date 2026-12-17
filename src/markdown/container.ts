@@ -77,7 +77,6 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
 
     // Per-block style overrides, merged over the global traceStyle
     const blockStyle: TraceStyle = {};
-    if (prop("color")) blockStyle.lineColor = prop("color");
     if (prop("lineColor")) blockStyle.lineColor = prop("lineColor");
     if (prop("lineWeight")) blockStyle.lineWeight = Number(prop("lineWeight"));
     if (prop("fillColor")) blockStyle.fillColor = prop("fillColor");
@@ -113,7 +112,7 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
         ? ""
         : `data="${encodeURIComponent(JSON.stringify(convertKml(resolve(options.srcRoot, src.replace(/^\//, "")))))}"`,
       `source-file="${src}"`,
-      prop("color") || prop("lineColor") ? `color="${prop("lineColor") ?? prop("color")}"` : "",
+      prop("lineColor") ? `line-color="${prop("lineColor")}"` : "",
       `style-json="${encodeURIComponent(JSON.stringify(style))}"`,
       options.geoConfig?.provider ? `provider="${options.geoConfig.provider}"` : "",
       options.geoConfig?.apiKey ? `api-key="${options.geoConfig.apiKey}"` : "",

@@ -58,22 +58,22 @@ export default {
 ```md
 :::geo
 src: /traces/hike.kml
-color: "#ff6600"
+lineColor: "#ff6600"
 :::
 ```
 
 - `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`), required
-- `color` (alias of `lineColor`): line color, optional
+- `lineColor`: line color, optional
 - `lineWeight`: line thickness in pixels, optional
 - `fillColor`: polygon fill color (defaults to the line color), optional
 - `fillOpacity`: polygon fill opacity (0–1), optional
 
 ## Options
 
-| Prop    | Type   | Required | Default   |
-| ------- | ------ | -------- | --------- |
-| `src`   | string | yes      | —         |
-| `color` | string | no       | `#ff6600` |
+| Prop        | Type   | Required | Default   |
+| ----------- | ------ | -------- | --------- |
+| `src`       | string | yes      | —         |
+| `lineColor` | string | no       | `#ff6600` |
 
 ## Trace styling
 

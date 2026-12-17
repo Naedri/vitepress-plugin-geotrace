@@ -38,7 +38,11 @@ const fc: FeatureCollection = {
 describe("GeoTrace", () => {
   it("mounts with valid props", () => {
     const wrapper = mount(GeoTrace, {
-      props: { data: fc, sourceFile: "/traces/exemple.geojson", color: "#00ccff" },
+      props: {
+        data: fc,
+        sourceFile: "/traces/exemple.geojson",
+        styleJson: "%7B%22lineColor%22%3A%22%2300ccff%22%7D",
+      },
     });
     expect(wrapper.find(".geotrace-map").exists()).toBe(true);
     expect(wrapper.find(".geotrace-download").text()).toContain("Download");

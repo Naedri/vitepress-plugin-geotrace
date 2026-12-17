@@ -14,13 +14,13 @@ const props = withDefaults(
   defineProps<{
     data?: FeatureCollection | string;
     sourceFile: string;
-    color?: string;
+    lineColor?: string;
     provider?: string;
     apiKey?: string;
     // Build-time resolved style (global defaults merged with per-block overrides), JSON-encoded
     styleJson?: string;
   }>(),
-  { color: "", provider: "osm", apiKey: "", styleJson: "" },
+  { provider: "osm", apiKey: "", styleJson: "", lineColor: "" },
 );
 
 const container = ref<HTMLElement>();
@@ -30,10 +30,10 @@ const { isDark } = useMapTheme();
 const traceStyle: TraceStyle = props.styleJson
   ? (JSON.parse(decodeURIComponent(props.styleJson)) as TraceStyle)
   : {};
-// Resolved style for the current theme (keeps the legacy `color` prop working)
+// Resolved style for the current theme
 const styleForTheme = () =>
   resolveTraceStyle(
-    { ...(props.color ? { lineColor: props.color } : {}), ...traceStyle },
+    { ...(props.lineColor ? { lineColor: props.lineColor } : {}), ...traceStyle },
     isDark.value,
   );
 

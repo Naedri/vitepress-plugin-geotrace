@@ -10,16 +10,16 @@ const md = () => {
 };
 
 describe("geoTracePlugin", () => {
-  it("renders a GeoTrace component with src and color", () => {
-    const html = md().render(':::geo\nsrc: trace.kml\ncolor: "#ff6600"\n:::\n');
+  it("renders a GeoTrace component with src and lineColor", () => {
+    const html = md().render(':::geo\nsrc: trace.kml\nlineColor: "#ff6600"\n:::\n');
     expect(html).toContain("<GeoTrace");
-    expect(html).toContain('color="#ff6600"');
+    expect(html).toContain('line-color="#ff6600"');
     expect(html).toContain('source-file="trace.kml"');
     expect(decodeURIComponent(html.match(/data="([^"]+)"/)![1])).toContain("LineString");
   });
 
   it("throws when src is missing", () => {
-    expect(() => md().render(':::geo\ncolor: "#ff6600"\n:::\n')).toThrow(/requires a `src`/);
+    expect(() => md().render(':::geo\nlineColor: "#ff6600"\n:::\n')).toThrow(/requires a `src`/);
   });
 
   it("passes a remote GeoJSON src to the component without data", () => {
@@ -47,7 +47,7 @@ describe("geoTracePlugin", () => {
   });
 
   it("throws on an invalid per-block color", () => {
-    expect(() => md().render(':::geo\nsrc: trace.kml\ncolor: "red"\n:::\n')).toThrow(
+    expect(() => md().render(':::geo\nsrc: trace.kml\nlineColor: "red"\n:::\n')).toThrow(
       /invalid lineColor/,
     );
   });

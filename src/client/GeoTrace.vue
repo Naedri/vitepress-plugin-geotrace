@@ -175,7 +175,10 @@ function download(): void {
   background-color: var(--vp-button-alt-bg);
   cursor: pointer;
 
-  transition: all 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 
   &:hover {
     border-color: var(--vp-button-alt-hover-border);

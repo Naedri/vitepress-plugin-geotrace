@@ -32,3 +32,11 @@ describe("convertKml", () => {
     expect(second).toEqual(first);
   });
 });
+
+describe("convertKml (gpx)", () => {
+  it("converts a GPX fixture to a GeoJSON FeatureCollection", () => {
+    const fc = convertKml(fixture("trace.gpx"));
+    expect(fc.type).toBe("FeatureCollection");
+    expect(fc.features[0].geometry?.type).toBe("LineString");
+  });
+});

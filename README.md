@@ -1,11 +1,11 @@
 # vitepress-plugin-geotrace
 
-Display GeoJSON / KML traces in VitePress via a `:::geo` Markdown container, rendered with MapLibre GL.
+Display GeoJSON / KML / GPX traces in VitePress via a `:::geo` Markdown container, rendered with MapLibre GL.
 
 ## Features
 
 - `:::geo` block in Markdown files
-- KML converted to GeoJSON at build time (no client conversion)
+- KML and GPX converted to GeoJSON at build time (no client conversion)
 - MapLibre GL rendering, OSM raster tiles (no API key)
 - Dark / light theme switch, auto zoom on the trace
 - Download button for the source file
@@ -58,7 +58,7 @@ color: "#ff6600"
 :::
 ```
 
-- `src`: local path relative to `srcRoot` (`.kml` or `.geojson`), required
+- `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`), required
 - `color` (alias of `lineColor`): line color, optional
 - `lineWeight`: line thickness in pixels, optional
 - `fillColor`: polygon fill color (defaults to the line color), optional

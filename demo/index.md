@@ -12,3 +12,9 @@ Same trace in GeoJSON, default color:
 :::geo
 src: /traces/exemple.geojson
 :::
+
+Same trace in GPX, default color:
+
+:::geo
+src: /traces/exemple.gpx
+:::

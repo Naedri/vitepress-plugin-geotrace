@@ -72,3 +72,19 @@ describe("geoTracePlugin", () => {
     vi.doUnmock("../../src/build/convertKml");
   });
 });
+
+describe("geoTracePlugin (gpx)", () => {
+  it("renders a GeoTrace component with a local gpx src", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, { srcRoot: join(__dirname, "../fixtures") });
+    const html = instance.render(":::geo\nsrc: trace.gpx\n:::\n");
+    expect(html).toContain('source-file="trace.gpx"');
+    expect(decodeURIComponent(html.match(/data="([^"]+)"/)![1])).toContain("LineString");
+  });
+
+  it("throws on a remote GPX src", () => {
+    expect(() => md().render(":::geo\nsrc: https://example.com/trace.gpx\n:::\n")).toThrow(
+      /Remote KML\/GPX/,
+    );
+  });
+});

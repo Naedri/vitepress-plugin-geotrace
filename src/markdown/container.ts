@@ -46,8 +46,10 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
     if (!props.src) {
       throw new Error(":::geo block requires a `src` property");
     }
-    if (/^https?:\/\/.+\.kml($|\?)/.test(props.src)) {
-      throw new Error("Remote KML files are not supported; use a local file or a remote .geojson");
+    if (/^https?:\/\/.+\.(kml|gpx)($|\?)/.test(props.src)) {
+      throw new Error(
+        "Remote KML/GPX files are not supported; use a local file or a remote .geojson",
+      );
     }
 
     // Per-block style overrides, merged over the global traceStyle

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FeatureCollection } from "geojson";
 import { DOMParser } from "@xmldom/xmldom";
-import { kml } from "@tmcw/togeojson";
+import { kml, gpx } from "@tmcw/togeojson";
 
 // Disk cache for KML conversions, keyed by file content hash
 const CACHE_DIR = join(tmpdir(), "geotrace-cache");
@@ -33,17 +33,17 @@ export function convertKml(filePath: string): FeatureCollection {
     }
     return data;
   }
-  if (!filePath.endsWith(".kml")) {
-    throw new Error(`Unsupported format (expected .kml or .geojson): ${filePath}`);
+  if (!filePath.endsWith(".kml") && !filePath.endsWith(".gpx")) {
+    throw new Error(`Unsupported format (expected .kml, .gpx or .geojson): ${filePath}`);
   }
   const content = readFileSync(filePath, "utf8");
   const key = createHash("sha256").update(content).digest("hex").slice(0, 16);
   const cached = readCache(key);
   if (cached) return cached;
   const doc = new DOMParser().parseFromString(content, "text/xml");
-  const geojson = kml(doc);
+  const geojson = filePath.endsWith(".gpx") ? gpx(doc) : kml(doc);
   if (!isFeatureCollection(geojson)) {
-    throw new Error(`Invalid KML: ${filePath}`);
+    throw new Error(`Invalid ${filePath.endsWith(".gpx") ? "GPX" : "KML"}: ${filePath}`);
   }
   writeCache(key, geojson);
   return geojson;

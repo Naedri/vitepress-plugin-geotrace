@@ -43,12 +43,12 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       throw new Error(":::geo block requires a `src` property");
     }
 
-    const filePath = resolve(options.srcRoot, props.src);
+    const filePath = resolve(options.srcRoot, props.src.replace(/^\//, ""));
     const data = convertKml(filePath);
 
     const token = state.push("html_block", "", 0);
     const attrs = [
-      `:data="${encodeURIComponent(JSON.stringify(data))}"`,
+      `data="${encodeURIComponent(JSON.stringify(data))}"`,
       `source-file="${props.src}"`,
       props.color ? `color="${props.color}"` : "",
     ]

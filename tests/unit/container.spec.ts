@@ -15,7 +15,7 @@ describe("geoTracePlugin", () => {
     expect(html).toContain("<GeoTrace");
     expect(html).toContain('color="#ff6600"');
     expect(html).toContain('source-file="trace.kml"');
-    expect(decodeURIComponent(html.match(/:data="([^"]+)"/)![1])).toContain("LineString");
+    expect(decodeURIComponent(html.match(/data="([^"]+)"/)![1])).toContain("LineString");
   });
 
   it("throws when src is missing", () => {

@@ -2,7 +2,15 @@
   "name": "vitepress-plugin-geotrace",
   "version": "0.1.0",
   "description": "Display GeoJSON / KML traces in VitePress via a :::geo Markdown container, rendered with MapLibre GL",
+  "homepage": "https://github.com/Naedri/vitepress-plugin-geotrace#readme",
+  "bugs": {
+    "url": "https://github.com/Naedri/vitepress-plugin-geotrace/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Naedri/vitepress-plugin-geotrace.git"
+  },
   "files": [
     "dist"
   ],

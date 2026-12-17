@@ -1,0 +1,31 @@
+name: "Bug report"
+description: Report a bug in vitepress-plugin-geotrace.
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: Describe the bug
+      description: |
+        What you see, the error message, and the steps to reproduce it.
+        Images, videos and a minimal demo are welcome.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+      description: What should happen instead.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment
+      description: |
+        OS, browser, version of vitepress-plugin-geotrace, VitePress and Node.js.
+      placeholder: |
+        - OS: macOS 15.x
+        - Browser: Chrome
+        - vitepress-plugin-geotrace: 0.1.0
+        - VitePress: 1.6.4
+        - Node.js: 22
+    validations:
+      required: true

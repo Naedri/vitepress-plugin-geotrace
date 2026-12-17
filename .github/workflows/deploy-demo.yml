@@ -1,3 +1,5 @@
+# Deploys the VitePress demo site to GitHub Pages on every push to main.
+# Independent of the npm release pipeline.
 name: Deploy demo to GitHub Pages
 
 on:

@@ -1,13 +1,10 @@
 name: Release
 
-# Publishes the version written in `package.json` to npm, then creates its tag
-# and its GitHub release. Bump the version on a branch, merge to `main`, then
-# run this workflow manually.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, the one written in `package.json` (e.g. 0.1.0)"
+        description: "Version to release (e.g. 1.0.0)"
         required: true
         type: string
 
@@ -23,91 +20,75 @@ env:
 
 jobs:
   verify:
-    name: Verify the version and run the tests
+    name: Verify version and run tests
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v6
+
       - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 22.14.0
           cache: pnpm
-      # The version is read from the environment, never written into the
-      # script, so the input cannot run as a command.
-      - name: Check the branch, the version and the tag
+
+      - name: Check branch, version and tag
         run: |
           if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
-            echo "::error::A release is made from main, not from $GITHUB_REF."
+            echo "::error::Release must run from main."
             exit 1
           fi
 
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
 
           if [ "$VERSION" != "$PACKAGE_VERSION" ]; then
-            echo "::error::package.json is at $PACKAGE_VERSION, not at $VERSION."
+            echo "::error::package.json is at $PACKAGE_VERSION, not $VERSION."
             exit 1
           fi
 
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
-            echo "::error::The tag v$VERSION already exists."
+            echo "::error::Tag v$VERSION already exists."
             exit 1
           fi
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm run format:check
       - run: pnpm run lint
       - run: pnpm run test
       - run: pnpm run build:lib
 
-  # Publishes with OIDC trusted publishing: no token stored, a provenance
-  # statement attached. Requires a Trusted Publisher configured on npmjs.com
-  # naming this repository, this file and the `npm` environment.
   publish-npm:
-    name: Publish to npm
+    name: Stage package on npm
     needs: verify
     runs-on: ubuntu-latest
+
     environment: npm
+
     permissions:
       contents: read
       id-token: write
+
     steps:
       - uses: actions/checkout@v6
+
       - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
-          registry-url: "https://registry.npmjs.org"
+          node-version: 22.14.0
           cache: pnpm
+
+      - name: Install npm CLI
+        run: npm install --global npm@^11.15.0
+
+      - name: Check npm version
+        run: npm --version
+
       - run: pnpm install --frozen-lockfile
-      # Skipped when the version is already on npm, so that a run that failed
-      # after publishing can be run again.
-      - name: Publish the package
-        run: |
-          if [ "$(npm view "vitepress-plugin-geotrace@$VERSION" version 2> /dev/null)" = "$VERSION" ]; then
-            echo "vitepress-plugin-geotrace@$VERSION is already on npm."
-            exit 0
-          fi
 
-          pnpm publish --access public --no-git-checks
+      - name: Build package
+        run: pnpm run build:lib
 
-  github-release:
-    name: Create the tag and the GitHub release
-    needs: publish-npm
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-      - name: Create the tag and the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            echo "The release v$VERSION already exists."
-            exit 0
-          fi
-
-          gh release create "v$VERSION" \
-            --target "$GITHUB_SHA" \
-            --title "v$VERSION" \
-            --generate-notes \
-            --latest
+      - name: Stage package on npm
+        run: npm stage publish --access public

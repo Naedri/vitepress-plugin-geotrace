@@ -22,6 +22,18 @@ describe("geoTracePlugin", () => {
     expect(() => md().render(':::geo\ncolor: "#ff6600"\n:::\n')).toThrow(/requires a `src`/);
   });
 
+  it("passes a remote GeoJSON src to the component without data", () => {
+    const html = md().render(":::geo\nsrc: https://example.com/trace.geojson\n:::\n");
+    expect(html).toContain('source-file="https://example.com/trace.geojson"');
+    expect(html).not.toContain("data=");
+  });
+
+  it("throws on a remote KML src", () => {
+    expect(() => md().render(":::geo\nsrc: https://example.com/trace.kml\n:::\n")).toThrow(
+      /Remote KML/,
+    );
+  });
+
   it("calls convertKml for a .kml source", async () => {
     vi.doMock("../../src/build/convertKml", () => ({
       convertKml: vi.fn(() => ({ type: "FeatureCollection", features: [] })),

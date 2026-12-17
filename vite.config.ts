@@ -7,9 +7,13 @@ export default defineConfig({
   plugins: [vue(), dts({ tsconfigPath: "./tsconfig.json", include: ["src"] })],
   build: {
     lib: {
-      entry: resolve(import.meta.dirname, "src/index.ts"),
+      entry: {
+        index: resolve(import.meta.dirname, "src/index.ts"),
+        client: resolve(import.meta.dirname, "src/client/GeoTrace.vue"),
+        markdown: resolve(import.meta.dirname, "src/markdown/container.ts"),
+        config: resolve(import.meta.dirname, "src/config/defineGeoConfig.ts"),
+      },
       formats: ["es"],
-      fileName: "index",
       cssFileName: "style",
     },
     rollupOptions: {

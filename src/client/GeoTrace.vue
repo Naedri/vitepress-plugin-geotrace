@@ -1,59 +1,49 @@
 <script setup lang="ts">
 import type { FeatureCollection } from "geojson";
-import maplibregl, { type Map as MapLibreMap, type StyleSpecification } from "maplibre-gl";
+import maplibregl, { type Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { boundsOf, traceCoords } from "./bounds";
+import { watch } from "vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import { providers } from "../config/providers";
+import { downloadTrace } from "./downloadTrace";
+import { boundsOf, traceCoords } from "./fitBounds";
+import { useMapTheme } from "./useMapTheme";
 
 const props = withDefaults(
   defineProps<{
-    data: FeatureCollection | string;
+    data?: FeatureCollection | string;
     sourceFile: string;
     color?: string;
+    provider?: string;
+    apiKey?: string;
   }>(),
-  { color: "#ff6600" },
+  { color: "#ff6600", provider: "osm", apiKey: "" },
 );
-
-const TILES_LIGHT: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      attribution: "© OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-};
-const TILES_DARK: StyleSpecification = {
-  version: 8,
-  sources: {
-    dark: {
-      type: "raster",
-      tiles: ["https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"],
-      attribution: "© OpenStreetMap contributors, © CARTO",
-    },
-  },
-  layers: [{ id: "dark", type: "raster", source: "dark" }],
-};
 
 const container = ref<HTMLElement>();
 let map: MapLibreMap | undefined;
-let observer: MutationObserver | undefined;
+const { isDark } = useMapTheme();
 
-const geojson =
+function tiles() {
+  const preset = providers[props.provider];
+  if (!preset) throw new Error(`Unknown tile provider: ${props.provider}`);
+  return preset(props.apiKey || undefined);
+}
+
+let geojson: FeatureCollection | undefined =
   typeof props.data === "string"
     ? (JSON.parse(decodeURIComponent(props.data)) as FeatureCollection)
     : props.data;
 
 // Fit map bounds to the trace geometry on load
 function fitToTrace(): void {
+  if (!geojson) return;
   const coords = traceCoords(geojson);
   if (coords.length) map?.fitBounds(boundsOf(coords), { padding: 40, duration: 0 });
 }
 
 function addTrace(): void {
-  if (!map || map.getSource("trace")) return;
+  if (!map || !geojson || map.getSource("trace")) return;
   map.addSource("trace", { type: "geojson", data: geojson });
   map.addLayer({
     id: "trace-line",
@@ -63,38 +53,36 @@ function addTrace(): void {
   });
 }
 
-function isDark(): boolean {
-  return document.documentElement.classList.contains("dark");
-}
-
-onMounted(() => {
+onMounted(async () => {
   if (!container.value) return;
+  // Remote GeoJSON src: fetch client-side (KML remote is refused at build time)
+  if (!geojson && /^https?:\/\/.+\.geojson($|\?)/.test(props.sourceFile)) {
+    geojson = (await fetch(props.sourceFile).then((r) => r.json())) as FeatureCollection;
+  }
+  const style = tiles();
   map = new maplibregl.Map({
     container: container.value,
-    style: isDark() ? TILES_DARK : TILES_LIGHT,
+    style: isDark.value ? style.dark : style.light,
   });
   map.on("load", () => {
     addTrace();
     fitToTrace();
   });
-  // Re-switch tile style when VitePress toggles dark mode
-  observer = new MutationObserver(() => {
-    map?.setStyle(isDark() ? TILES_DARK : TILES_LIGHT);
-    map?.once("styledata", addTrace);
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+});
+
+// Re-switch tile style when VitePress toggles dark mode
+watch(isDark, (dark) => {
+  const s = tiles();
+  map?.setStyle(dark ? s.dark : s.light);
+  map?.once("styledata", addTrace);
 });
 
 onBeforeUnmount(() => {
-  observer?.disconnect();
   map?.remove();
 });
 
 function download(): void {
-  const a = document.createElement("a");
-  a.href = props.sourceFile;
-  a.download = props.sourceFile.split("/").pop() ?? "trace";
-  a.click();
+  downloadTrace(props.sourceFile);
 }
 </script>
 

@@ -1,6 +1,6 @@
 import type { FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
-import { boundsOf, traceCoords } from "../../src/client/bounds";
+import { boundsOf, traceCoords } from "../../src/client/fitBounds";
 
 const fc = (geometry: unknown): FeatureCollection => ({
   type: "FeatureCollection",

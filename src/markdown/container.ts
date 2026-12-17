@@ -2,10 +2,13 @@ import { resolve } from "node:path";
 import type MarkdownIt from "markdown-it";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
 import { convertKml } from "../build/convertKml";
+import type { GeoConfig } from "../config/defineGeoConfig";
 
 export interface GeoTracePluginOptions {
   // Root directory used to resolve local `src` paths
   srcRoot: string;
+  // Global config from defineGeoConfig (provider, apiKey)
+  geoConfig?: GeoConfig & { apiKey?: string };
 }
 
 // Parse `key: value` lines, stripping surrounding quotes
@@ -42,18 +45,23 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
     if (!props.src) {
       throw new Error(":::geo block requires a `src` property");
     }
+    if (/^https?:\/\/.+\.kml($|\?)/.test(props.src)) {
+      throw new Error("Remote KML files are not supported; use a local file or a remote .geojson");
+    }
 
-    const filePath = resolve(options.srcRoot, props.src.replace(/^\//, ""));
-    const data = convertKml(filePath);
-
-    const token = state.push("html_block", "", 0);
+    // Remote srcs are fetched client-side by the component (GeoJSON only)
     const attrs = [
-      `data="${encodeURIComponent(JSON.stringify(data))}"`,
+      props.src.startsWith("http")
+        ? ""
+        : `data="${encodeURIComponent(JSON.stringify(convertKml(resolve(options.srcRoot, props.src.replace(/^\//, "")))))}"`,
       `source-file="${props.src}"`,
       props.color ? `color="${props.color}"` : "",
+      options.geoConfig?.provider ? `provider="${options.geoConfig.provider}"` : "",
+      options.geoConfig?.apiKey ? `api-key="${options.geoConfig.apiKey}"` : "",
     ]
       .filter(Boolean)
       .join(" ");
+    const token = state.push("html_block", "", 0);
     token.content = `<GeoTrace ${attrs} />\n`;
     state.line = endLine + 1;
     return true;

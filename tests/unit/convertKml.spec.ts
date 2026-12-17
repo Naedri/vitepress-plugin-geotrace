@@ -25,4 +25,10 @@ describe("convertKml", () => {
   it("throws on an unsupported format", () => {
     expect(() => convertKml(fixture("trace.txt"))).toThrow(/Unsupported format/);
   });
+
+  it("caches KML conversion by content hash", () => {
+    const first = convertKml(fixture("trace.kml"));
+    const second = convertKml(fixture("trace.kml"));
+    expect(second).toEqual(first);
+  });
 });

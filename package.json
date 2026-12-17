@@ -74,5 +74,6 @@
     "*.{md,json,css,html}": [
       "oxfmt --write"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.11.2"
 }

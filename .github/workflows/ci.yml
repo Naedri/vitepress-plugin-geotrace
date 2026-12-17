@@ -1,3 +1,5 @@
+# CI: lint, format check, tests and build on every push/PR to main.
+# Publishes nothing, touches neither npm nor GitHub Releases.
 name: CI
 
 on:

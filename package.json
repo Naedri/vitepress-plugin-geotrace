@@ -1,0 +1,45 @@
+{
+  "name": "vitepress-plugin-geotrace",
+  "version": "0.1.0",
+  "description": "Display GeoJSON / KML traces in VitePress via a :::geo Markdown container, rendered with MapLibre GL",
+  "license": "MIT",
+  "files": [
+    "src"
+  ],
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "lint": "oxlint .",
+    "lint:fix": "oxlint . --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "test": "vitest run",
+    "build": "vitepress build demo && tsc -p tsconfig.json --noEmit",
+    "prepare": "simple-git-hooks"
+  },
+  "devDependencies": {
+    "@tmcw/togeojson": "^7.1.4",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "lint-staged": "^15.5.2",
+    "maplibre-gl": "^5.24.2",
+    "markdown-it": "^14.3.4",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "simple-git-hooks": "^2.14.0",
+    "typescript": "^5.9.3",
+    "vitepress": "^1.6.4",
+    "vitest": "^3.2.7",
+    "vue": "^3.5.47"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged",
+    "pre-push": "pnpm run format:check && pnpm run lint"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,vue,json,md}": [
+      "oxfmt --write",
+      "oxlint --fix"
+    ]
+  }
+}

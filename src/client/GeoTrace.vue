@@ -5,6 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { providers } from "../config/providers";
+import { resolveTraceStyle, type TraceStyle } from "../config/traceStyle";
 import { downloadTrace } from "./downloadTrace";
 import { boundsOf, traceCoords } from "./fitBounds";
 import { useMapTheme } from "./useMapTheme";
@@ -16,13 +17,22 @@ const props = withDefaults(
     color?: string;
     provider?: string;
     apiKey?: string;
+    // Build-time resolved style (global defaults merged with per-block overrides), JSON-encoded
+    styleJson?: string;
   }>(),
-  { color: "#ff6600", provider: "osm", apiKey: "" },
+  { color: "#ff6600", provider: "osm", apiKey: "", styleJson: "" },
 );
 
 const container = ref<HTMLElement>();
 let map: MapLibreMap | undefined;
 const { isDark } = useMapTheme();
+
+const traceStyle: TraceStyle = props.styleJson
+  ? (JSON.parse(decodeURIComponent(props.styleJson)) as TraceStyle)
+  : {};
+// Resolved style for the current theme (keeps the legacy `color` prop working)
+const styleForTheme = () =>
+  resolveTraceStyle({ lineColor: props.color, ...traceStyle }, isDark.value);
 
 function tiles() {
   const preset = providers[props.provider];
@@ -44,13 +54,34 @@ function fitToTrace(): void {
 
 function addTrace(): void {
   if (!map || !geojson || map.getSource("trace")) return;
+  const style = styleForTheme();
   map.addSource("trace", { type: "geojson", data: geojson });
+  map.addLayer({
+    id: "trace-fill",
+    type: "fill",
+    source: "trace",
+    paint: { "fill-color": style.fillColor, "fill-opacity": style.fillOpacity },
+    filter: ["in", "$type", "Polygon", "MultiPolygon"],
+  });
   map.addLayer({
     id: "trace-line",
     type: "line",
     source: "trace",
-    paint: { "line-color": props.color, "line-width": 3 },
+    paint: { "line-color": style.lineColor, "line-width": style.lineWeight },
   });
+}
+
+function applyStyle(): void {
+  if (!map) return;
+  const style = styleForTheme();
+  if (map.getLayer("trace-fill")) {
+    map.setPaintProperty("trace-fill", "fill-color", style.fillColor);
+    map.setPaintProperty("trace-fill", "fill-opacity", style.fillOpacity);
+  }
+  if (map.getLayer("trace-line")) {
+    map.setPaintProperty("trace-line", "line-color", style.lineColor);
+    map.setPaintProperty("trace-line", "line-width", style.lineWeight);
+  }
 }
 
 onMounted(async () => {
@@ -74,7 +105,10 @@ onMounted(async () => {
 watch(isDark, (dark) => {
   const s = tiles();
   map?.setStyle(dark ? s.dark : s.light);
-  map?.once("styledata", addTrace);
+  map?.once("styledata", () => {
+    addTrace();
+    applyStyle();
+  });
 });
 
 onBeforeUnmount(() => {

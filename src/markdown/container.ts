@@ -3,6 +3,7 @@ import type MarkdownIt from "markdown-it";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
 import { convertKml } from "../build/convertKml";
 import type { GeoConfig } from "../config/defineGeoConfig";
+import { assertValidTraceStyle, type TraceStyle } from "../config/traceStyle";
 
 export interface GeoTracePluginOptions {
   // Root directory used to resolve local `src` paths
@@ -49,13 +50,31 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       throw new Error("Remote KML files are not supported; use a local file or a remote .geojson");
     }
 
+    // Per-block style overrides, merged over the global traceStyle
+    const blockStyle: TraceStyle = {};
+    if (props.color) blockStyle.lineColor = props.color;
+    if (props.lineColor) blockStyle.lineColor = props.lineColor;
+    if (props.lineWeight) blockStyle.lineWeight = Number(props.lineWeight);
+    if (props.fillColor) blockStyle.fillColor = props.fillColor;
+    if (props.fillOpacity) blockStyle.fillOpacity = Number(props.fillOpacity);
+    assertValidTraceStyle(blockStyle, `:::geo block "${props.src}"`);
+
+    const style: TraceStyle = { ...(options.geoConfig?.traceStyle ?? {}), ...blockStyle };
+    // A flat per-block value wins over the global per-theme values for the same property
+    for (const theme of ["light", "dark"] as const) {
+      for (const key of Object.keys(blockStyle) as Array<keyof TraceStyle>) {
+        if (key !== "light" && key !== "dark") delete style[theme]?.[key];
+      }
+    }
+
     // Remote srcs are fetched client-side by the component (GeoJSON only)
     const attrs = [
       props.src.startsWith("http")
         ? ""
         : `data="${encodeURIComponent(JSON.stringify(convertKml(resolve(options.srcRoot, props.src.replace(/^\//, "")))))}"`,
       `source-file="${props.src}"`,
-      props.color ? `color="${props.color}"` : "",
+      props.color || props.lineColor ? `color="${props.lineColor ?? props.color}"` : "",
+      `style-json="${encodeURIComponent(JSON.stringify(style))}"`,
       options.geoConfig?.provider ? `provider="${options.geoConfig.provider}"` : "",
       options.geoConfig?.apiKey ? `api-key="${options.geoConfig.apiKey}"` : "",
     ]

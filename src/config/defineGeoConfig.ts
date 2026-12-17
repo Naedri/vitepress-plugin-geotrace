@@ -1,12 +1,17 @@
 // Global geo config helper: resolves the API key from the environment at config time.
 // Usage in .vitepress/config.ts:
 //   geoConfig: defineGeoConfig({ provider: 'maptiler', apiKeyEnv: 'MAPTILER_KEY' })
+import type { TraceStyle } from "./traceStyle";
+import { assertValidTraceStyle } from "./traceStyle";
 export interface GeoConfig {
   provider?: string;
   apiKeyEnv?: string;
+  // Default trace appearance for all :::geo blocks (overridable per block)
+  traceStyle?: TraceStyle;
 }
 
 export function defineGeoConfig(config: GeoConfig): GeoConfig & { apiKey?: string } {
+  if (config.traceStyle) assertValidTraceStyle(config.traceStyle, "defineGeoConfig");
   const apiKey = config.apiKeyEnv ? process.env[config.apiKeyEnv] : undefined;
   if (config.apiKeyEnv && !apiKey) {
     throw new Error(`defineGeoConfig: environment variable ${config.apiKeyEnv} is not set`);

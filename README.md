@@ -59,7 +59,10 @@ color: "#ff6600"
 ```
 
 - `src`: local path relative to `srcRoot` (`.kml` or `.geojson`), required
-- `color`: line color, optional
+- `color` (alias of `lineColor`): line color, optional
+- `lineWeight`: line thickness in pixels, optional
+- `fillColor`: polygon fill color (defaults to the line color), optional
+- `fillOpacity`: polygon fill opacity (0–1), optional
 
 ## Options
 
@@ -67,6 +70,38 @@ color: "#ff6600"
 | ------- | ------ | -------- | --------- |
 | `src`   | string | yes      | —         |
 | `color` | string | no       | `#ff6600` |
+
+## Trace styling
+
+Global defaults go in `defineGeoConfig`; any value can be overridden per `:::geo` block, and each property can differ per theme via `light` / `dark`:
+
+```ts
+geoConfig: defineGeoConfig({
+  srcRoot: "./public",
+  traceStyle: {
+    lineColor: "#ff6600",
+    lineWeight: 3,
+    fillColor: "#ff6600",
+    fillOpacity: 0.15,
+    dark: {
+      lineColor: "#ff8a3d",
+      lineWeight: 2.5,
+      fillOpacity: 0.25,
+    },
+  },
+});
+```
+
+Built-in defaults (slightly different per theme so traces read well on both):
+
+| Property      | Light      | Dark       |
+| ------------- | ---------- | ---------- |
+| `lineColor`   | `#ff6600`  | `#ff8a3d`  |
+| `lineWeight`  | `3`        | `2.5`      |
+| `fillColor`   | line color | line color |
+| `fillOpacity` | `0.15`     | `0.25`     |
+
+Precedence: built-in defaults < global `traceStyle` < per-block props < theme-specific values.
 
 ## Contributing
 

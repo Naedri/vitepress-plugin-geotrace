@@ -28,6 +28,30 @@ describe("geoTracePlugin", () => {
     expect(html).not.toContain("data=");
   });
 
+  it("encodes global and per-block style overrides into style-json", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, {
+      srcRoot: join(__dirname, "../fixtures"),
+      geoConfig: {
+        traceStyle: { lineColor: "#111111", lineWeight: 4, dark: { lineColor: "#222222" } },
+      },
+    });
+    const html = instance.render(":::geo\nsrc: trace.kml\nlineWeight: 2\n:::\n");
+    const style = JSON.parse(decodeURIComponent(html.match(/style-json="([^"]+)"/)![1])) as Record<
+      string,
+      unknown
+    > & { dark?: Record<string, unknown> };
+    expect(style.lineColor).toBe("#111111"); // global default kept
+    expect(style.lineWeight).toBe(2); // per-block override wins
+    expect(style.dark).toEqual({ lineColor: "#222222" }); // unrelated theme value kept
+  });
+
+  it("throws on an invalid per-block color", () => {
+    expect(() => md().render(':::geo\nsrc: trace.kml\ncolor: "red"\n:::\n')).toThrow(
+      /invalid lineColor/,
+    );
+  });
+
   it("throws on a remote KML src", () => {
     expect(() => md().render(":::geo\nsrc: https://example.com/trace.kml\n:::\n")).toThrow(
       /Remote KML/,

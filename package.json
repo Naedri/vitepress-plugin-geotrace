@@ -29,6 +29,7 @@
     "./style.css": "./dist/style.css"
   },
   "scripts": {
+    "demo": "vitepress dev demo",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt .",

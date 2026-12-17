@@ -111,5 +111,5 @@ Precedence: built-in defaults < global `traceStyle` < per-block props < theme-sp
 
 - `pnpm install`
 - `pnpm test`, `pnpm lint`, `pnpm format:check`
-- Demo: `pnpm exec vitepress dev demo`
+- Demo: `pnpm demo`
 - Commits trigger lint-staged; pushes run lint + format checks

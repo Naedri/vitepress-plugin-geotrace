@@ -1,0 +1,38 @@
+import { join } from "node:path";
+import MarkdownIt from "markdown-it";
+import { describe, expect, it, vi } from "vitest";
+import { geoTracePlugin } from "../../src/markdown/container";
+
+const md = () => {
+  const instance = new MarkdownIt();
+  geoTracePlugin(instance, { srcRoot: join(__dirname, "../fixtures") });
+  return instance;
+};
+
+describe("geoTracePlugin", () => {
+  it("renders a GeoTrace component with src and color", () => {
+    const html = md().render(':::geo\nsrc: trace.kml\ncolor: "#ff6600"\n:::\n');
+    expect(html).toContain("<GeoTrace");
+    expect(html).toContain('color="#ff6600"');
+    expect(html).toContain('source-file="trace.kml"');
+    expect(decodeURIComponent(html.match(/:data="([^"]+)"/)![1])).toContain("LineString");
+  });
+
+  it("throws when src is missing", () => {
+    expect(() => md().render(':::geo\ncolor: "#ff6600"\n:::\n')).toThrow(/requires a `src`/);
+  });
+
+  it("calls convertKml for a .kml source", async () => {
+    vi.doMock("../../src/build/convertKml", () => ({
+      convertKml: vi.fn(() => ({ type: "FeatureCollection", features: [] })),
+    }));
+    vi.resetModules();
+    const { geoTracePlugin: plugin } = await import("../../src/markdown/container");
+    const { convertKml } = await import("../../src/build/convertKml");
+    const instance = new MarkdownIt();
+    plugin(instance, { srcRoot: join(__dirname, "../fixtures") });
+    instance.render(":::geo\nsrc: trace.kml\n:::\n");
+    expect(convertKml).toHaveBeenCalledOnce();
+    vi.doUnmock("../../src/build/convertKml");
+  });
+});

@@ -19,10 +19,9 @@ pnpm add vitepress-plugin-geotrace
 
 ## Configuration
 
-In `.vitepress/config.ts`:
+### Register the markdown plugin
 
-- Import `geoTracePlugin`
-- Register it in `markdown.config` with a `srcRoot` option (directory holding the trace files)
+In `.vitepress/config.ts`, import `geoTracePlugin` and register it in `markdown.config` with a `srcRoot` option (the directory holding the trace files).
 
 > The map provider API key (if any) is embedded in the built pages and visible to
 > every visitor — client-side maps require it. Restrict it by domain/referrer in
@@ -38,7 +37,9 @@ export default defineConfig({
 });
 ```
 
-Register the component globally in `.vitepress/theme/index.ts`:
+### Register the component
+
+In `.vitepress/theme/index.ts`:
 
 ```ts
 import DefaultTheme from "vitepress/theme";
@@ -53,31 +54,9 @@ export default {
 };
 ```
 
-## Usage
+### Global trace styling
 
-```md
-:::geo
-src: /traces/hike.kml
-lineColor: "#ff6600"
-:::
-```
-
-- `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`), required
-- `lineColor`: line color, optional
-- `lineWeight`: line thickness in pixels, optional
-- `fillColor`: polygon fill color (defaults to the line color), optional
-- `fillOpacity`: polygon fill opacity (0–1), optional
-
-## Options
-
-| Prop        | Type   | Required | Default   |
-| ----------- | ------ | -------- | --------- |
-| `src`       | string | yes      | —         |
-| `lineColor` | string | no       | `#ff6600` |
-
-## Trace styling
-
-Global defaults go in `defineGeoConfig`; any value can be overridden per `:::geo` block, and each property can differ per theme via `light` / `dark`:
+Set site-wide defaults with `defineGeoConfig` and its `traceStyle` option. Any property can also vary per theme via `light` / `dark` sub-objects:
 
 ```ts
 geoConfig: defineGeoConfig({
@@ -105,11 +84,69 @@ Built-in defaults (slightly different per theme so traces read well on both):
 | `fillColor`   | line color | line color |
 | `fillOpacity` | `0.15`     | `0.25`     |
 
-Precedence: built-in defaults < global `traceStyle` < per-block props < theme-specific values.
+## Usage
+
+### Basic syntax
+
+```md
+:::geo
+src: /traces/hike.kml
+lineColor: "#ff6600"
+:::
+```
+
+### Available properties
+
+| Prop            | Type   | Required | Default          |
+| --------------- | ------ | -------- | ---------------- |
+| `src`           | string | yes      | —                |
+| `lineColor`     | string | no       | `#ff6600`        |
+| `lineWeight`    | number | no       | `3`              |
+| `fillColor`     | string | no       | line color       |
+| `fillOpacity`   | number | no       | `0.15`           |
+| `downloadLabel` | string | no       | `Download trace` |
+
+- `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`)
+- `lineWeight`: line thickness in pixels
+- `fillColor`: polygon fill color
+- `fillOpacity`: polygon fill opacity (0–1)
+- `downloadLabel`: download button content; plain text or raw HTML (e.g. an inline `<svg>` icon), an empty string hides the button
+
+### Customizing the download button
+
+Set a site-wide label with `downloadLabel` in `defineGeoConfig`, or per block in the `:::geo` container (the block value wins). The value can be plain text or HTML, so you can use an icon instead of text. An empty string removes the button entirely:
+
+```ts
+geoConfig: defineGeoConfig({ downloadLabel: "Télécharger la trace" });
+```
+
+```md
+:::geo
+src: /traces/hike.kml
+downloadLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Télécharger'
+:::
+```
+
+```md
+:::geo
+src: /traces/hike.kml
+downloadLabel: ""
+:::
+```
+
+### Overriding the global style per block
+
+Any property defined in `traceStyle` can be overridden for a single block by passing it directly in the `:::geo` container, as shown above with `lineColor`. This override applies only to that block, regardless of theme.
+
+## Style precedence
+
+When a value is resolved for a trace, this order applies (lowest to highest priority):
+
+1. Built-in defaults
+2. Global `traceStyle` (from `defineGeoConfig`)
+3. Per-block props (in the `:::geo` container)
+4. Theme-specific values (`light` / `dark`), applied on top of whichever level defined them
 
 ## Contributing
 
-- `pnpm install`
-- `pnpm test`, `pnpm lint`, `pnpm format:check`
-- Demo: `pnpm demo`
-- Commits trigger lint-staged; pushes run lint + format checks
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup instructions, the development workflow, and how to submit a pull request.

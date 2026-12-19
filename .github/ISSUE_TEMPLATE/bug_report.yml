@@ -1,6 +1,6 @@
 name: "Bug report"
 description: Report a bug in vitepress-plugin-geotrace.
-labels: ["bug"]
+type: bug
 body:
   - type: textarea
     attributes:

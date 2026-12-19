@@ -85,6 +85,39 @@ describe("geoTracePlugin", () => {
   });
 });
 
+describe("downloadLabel", () => {
+  it("emits no download-label attribute when unset (component default applies)", () => {
+    const html = md().render(":::geo\nsrc: trace.kml\n:::\n");
+    expect(html).not.toContain("download-label=");
+  });
+
+  it("passes the global downloadLabel from geoConfig", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, {
+      srcRoot: join(__dirname, "../fixtures"),
+      geoConfig: { downloadLabel: "Télécharger" },
+    });
+    const html = instance.render(":::geo\nsrc: trace.kml\n:::\n");
+    expect(html).toContain(`download-label="${encodeURIComponent("Télécharger")}"`);
+  });
+
+  it("lets a per-block downloadLabel override the global one", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, {
+      srcRoot: join(__dirname, "../fixtures"),
+      geoConfig: { downloadLabel: "Global" },
+    });
+    const html = instance.render(':::geo\nsrc: trace.kml\ndownloadLabel: "<svg />"\n:::\n');
+    expect(html).toContain(`download-label="${encodeURIComponent("<svg />")}"`);
+    expect(html).not.toContain("Global");
+  });
+
+  it("encodes an empty per-block downloadLabel so the component hides the button", () => {
+    const html = md().render(':::geo\nsrc: trace.kml\ndownloadLabel: ""\n:::\n');
+    expect(html).toContain('download-label=""');
+  });
+});
+
 describe("geoTracePlugin (gpx)", () => {
   it("renders a GeoTrace component with a local gpx src", () => {
     const instance = new MarkdownIt();

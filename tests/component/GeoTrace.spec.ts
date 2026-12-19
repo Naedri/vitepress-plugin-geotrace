@@ -54,4 +54,22 @@ describe("GeoTrace", () => {
     });
     expect(wrapper.find(".geotrace-map").exists()).toBe(true);
   });
+
+  it("renders a custom download label as HTML", () => {
+    const wrapper = mount(GeoTrace, {
+      props: {
+        data: fc,
+        sourceFile: "/traces/exemple.geojson",
+        downloadLabel: encodeURIComponent("<strong>Save</strong> trace"),
+      },
+    });
+    expect(wrapper.find(".geotrace-download").html()).toContain("<strong>Save</strong> trace");
+  });
+
+  it("hides the download button when downloadLabel is empty", () => {
+    const wrapper = mount(GeoTrace, {
+      props: { data: fc, sourceFile: "/traces/exemple.geojson", downloadLabel: "" },
+    });
+    expect(wrapper.find(".geotrace-download").exists()).toBe(false);
+  });
 });

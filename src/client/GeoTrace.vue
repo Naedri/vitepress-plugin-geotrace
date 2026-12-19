@@ -3,7 +3,7 @@ import type { FeatureCollection } from "geojson";
 import maplibregl, { type Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { providers } from "../config/providers";
 import { resolveTraceStyle, type TraceStyle } from "../config/traceStyle";
 import { downloadTrace } from "./downloadTrace";
@@ -19,13 +19,20 @@ const props = withDefaults(
     apiKey?: string;
     // Build-time resolved style (global defaults merged with per-block overrides), JSON-encoded
     styleJson?: string;
+    // Download button content (plain text or HTML); empty string hides the button
+    downloadLabel?: string;
   }>(),
-  { provider: "osm", apiKey: "", styleJson: "", lineColor: "" },
+  { provider: "osm", apiKey: "", styleJson: "", lineColor: "", downloadLabel: "Download trace" },
 );
 
 const container = ref<HTMLElement>();
 let map: MapLibreMap | undefined;
 const { isDark } = useMapTheme();
+
+// downloadLabel arrives percent-encoded from the markdown container
+const downloadLabel = computed(() =>
+  props.downloadLabel ? decodeURIComponent(props.downloadLabel) : "",
+);
 
 const traceStyle: TraceStyle = props.styleJson
   ? (JSON.parse(decodeURIComponent(props.styleJson)) as TraceStyle)
@@ -134,13 +141,12 @@ function download(): void {
     <p v-if="loadError" class="geotrace-error">Failed to load trace: {{ sourceFile }}</p>
     <div v-else ref="container" class="geotrace-map" />
     <button
-      v-if="!sourceFile.startsWith('http')"
+      v-if="downloadLabel && !sourceFile.startsWith('http')"
       class="geotrace-download"
       type="button"
       @click="download"
-    >
-      Download trace
-    </button>
+      v-html="downloadLabel"
+    />
   </div>
 </template>
 

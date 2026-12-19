@@ -172,6 +172,10 @@ function download(): void {
   right: 10px;
   z-index: 1;
 
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
   border-radius: 20px;
   padding: 0 20px;
   line-height: 38px;
@@ -191,5 +195,10 @@ function download(): void {
     color: var(--vp-button-alt-hover-text);
     background-color: var(--vp-button-alt-hover-bg);
   }
+}
+
+/* Label content is injected via v-html, outside the scoped styles */
+.geotrace-download :deep(svg) {
+  flex-shrink: 0;
 }
 </style>

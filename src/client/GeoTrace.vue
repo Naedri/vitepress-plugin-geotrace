@@ -259,6 +259,11 @@ function download(): void {
   flex-shrink: 0;
 }
 
+/* Cancel VitePress summary margin on the attribution info icon */
+.geotrace :deep(.maplibregl-ctrl-attrib-button) {
+  margin: 0;
+}
+
 /* POI popup: compact box, VitePress article theme */
 .geotrace :deep(.maplibregl-popup) {
   font-family: inherit;

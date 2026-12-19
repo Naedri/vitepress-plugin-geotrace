@@ -52,6 +52,21 @@ describe("geoTracePlugin", () => {
     );
   });
 
+  it("encodes a per-block poiStrokeColor into style-json", () => {
+    const html = md().render(':::geo\nsrc: trace.kml\npoiStrokeColor: "#123456"\n:::\n');
+    const style = JSON.parse(decodeURIComponent(html.match(/style-json="([^"]+)"/)![1])) as Record<
+      string,
+      unknown
+    >;
+    expect(style.poiStrokeColor).toBe("#123456");
+  });
+
+  it("throws on an invalid per-block poiStrokeColor", () => {
+    expect(() => md().render(':::geo\nsrc: trace.kml\npoiStrokeColor: "red"\n:::\n')).toThrow(
+      /invalid poiStrokeColor/,
+    );
+  });
+
   it("parses per-theme sub-blocks inside a :::geo block", () => {
     const html = md().render(
       ':::geo\nsrc: trace.kml\nlight:\n  lineColor: "#1565c0"\ndark:\n  lineColor: "#4fc3f7"\n  lineWeight: 4\n:::\n',

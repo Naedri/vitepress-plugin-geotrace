@@ -1,22 +1,36 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import GeoTrace from "../../src/client/GeoTrace.vue";
 import type { FeatureCollection } from "geojson";
 
 // Stub the WebGL-dependent MapLibre constructor; the rest of the component runs for real
+const canvasStub = { style: { cursor: "" } };
 const mapStubs = {
   on: vi.fn(),
   once: vi.fn(),
+  getSource: vi.fn(),
+  getLayer: vi.fn(),
+  setPaintProperty: vi.fn(),
+  getCanvas: vi.fn(() => canvasStub),
   addSource: vi.fn(),
   addLayer: vi.fn(),
   fitBounds: vi.fn(),
   setStyle: vi.fn(),
   remove: vi.fn(),
 };
+const popupStub = {
+  setLngLat: vi.fn().mockReturnThis(),
+  setDOMContent: vi.fn().mockReturnThis(),
+  addTo: vi.fn().mockReturnThis(),
+};
 vi.mock("maplibre-gl", () => ({
-  default: { Map: vi.fn(() => mapStubs) },
+  default: { Map: vi.fn(() => mapStubs), Popup: vi.fn(() => popupStub) },
 }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 const fc: FeatureCollection = {
   type: "FeatureCollection",
@@ -71,5 +85,53 @@ describe("GeoTrace", () => {
       props: { data: fc, sourceFile: "/traces/example.geojson", downloadLabel: "" },
     });
     expect(wrapper.find(".geotrace-download").exists()).toBe(false);
+  });
+
+  it("renders points of interest as a circle layer with a name popup", () => {
+    const poiFc: FeatureCollection = {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: { name: "Water point", description: "Spring water" },
+          geometry: { type: "Point", coordinates: [2.3, 48.86] },
+        },
+      ],
+    };
+    mount(GeoTrace, { props: { data: poiFc, sourceFile: "/traces/example.geojson" } });
+
+    // Simulate the map load so the trace layers are added
+    const load = mapStubs.on.mock.calls.find((c) => c[0] === "load");
+    load?.[1]();
+    expect(mapStubs.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "trace-pois", type: "circle" }),
+    );
+
+    // Simulate a click on the point of interest: opens the popup
+    const click = mapStubs.on.mock.calls.find((c) => c[0] === "click" && c[1] === "trace-pois");
+    click?.[2]({
+      features: [{ id: 0, properties: { name: "Water point", description: "Spring water" } }],
+      lngLat: { lng: 2.3, lat: 48.86 },
+    });
+    expect(popupStub.addTo).toHaveBeenCalled();
+    const content = popupStub.setDOMContent.mock.calls[0][0] as HTMLElement;
+    expect(content.textContent).toContain("Water point");
+    expect(content.textContent).toContain("Spring water");
+  });
+
+  it("sets a pointer cursor when hovering a point of interest", () => {
+    mount(GeoTrace, { props: { data: fc, sourceFile: "/traces/example.geojson" } });
+
+    const enter = mapStubs.on.mock.calls.find(
+      (c) => c[0] === "mouseenter" && c[1] === "trace-pois",
+    );
+    enter?.[2]({});
+    expect(canvasStub.style.cursor).toBe("pointer");
+
+    const leave = mapStubs.on.mock.calls.find(
+      (c) => c[0] === "mouseleave" && c[1] === "trace-pois",
+    );
+    leave?.[2]({});
+    expect(canvasStub.style.cursor).toBe("");
   });
 });

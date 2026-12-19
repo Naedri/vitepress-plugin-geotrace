@@ -9,6 +9,8 @@ export interface TraceStyle {
   fillColor?: string;
   // Polygon fill opacity
   fillOpacity?: number;
+  // Point-of-interest marker stroke color; white in both themes by default
+  poiStrokeColor?: string;
   // Theme-specific overrides, merged over the top-level values
   light?: Omit<TraceStyle, "light" | "dark">;
   dark?: Omit<TraceStyle, "light" | "dark">;
@@ -22,6 +24,7 @@ export const DEFAULT_TRACE_STYLE: ResolvedTraceStyle = {
   lineWeight: 3,
   fillColor: "#ff6600",
   fillOpacity: 0.15,
+  poiStrokeColor: "#ffffff",
 };
 
 export const DARK_TRACE_STYLE: Partial<ResolvedTraceStyle> = {
@@ -41,6 +44,7 @@ function pick(style: TraceStyle, dark: boolean): ResolvedTraceStyle {
   if (flat.lineWeight !== undefined) base.lineWeight = flat.lineWeight;
   if (flat.fillColor) base.fillColor = flat.fillColor;
   if (flat.fillOpacity !== undefined) base.fillOpacity = flat.fillOpacity;
+  if (flat.poiStrokeColor) base.poiStrokeColor = flat.poiStrokeColor;
   return base;
 }
 
@@ -62,10 +66,13 @@ export function assertValidTraceStyle(style: TraceStyle, where: string): void {
   const colors: Array<[string, string | undefined]> = [
     ["lineColor", style.lineColor],
     ["fillColor", style.fillColor],
+    ["poiStrokeColor", style.poiStrokeColor],
     ["light.lineColor", style.light?.lineColor],
     ["light.fillColor", style.light?.fillColor],
+    ["light.poiStrokeColor", style.light?.poiStrokeColor],
     ["dark.lineColor", style.dark?.lineColor],
     ["dark.fillColor", style.dark?.fillColor],
+    ["dark.poiStrokeColor", style.dark?.poiStrokeColor],
   ];
   for (const [name, value] of colors) {
     if (value !== undefined && !HEX.test(value)) {

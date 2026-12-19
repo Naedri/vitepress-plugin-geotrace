@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { FeatureCollection } from "geojson";
-import maplibregl, { type Map as MapLibreMap } from "maplibre-gl";
+import maplibregl, {
+  type Map as MapLibreMap,
+  type DataDrivenPropertyValueSpecification,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -51,6 +54,7 @@ function tiles() {
 }
 
 const loadError = ref(false);
+
 let geojson: FeatureCollection | undefined =
   typeof props.data === "string"
     ? (JSON.parse(decodeURIComponent(props.data)) as FeatureCollection)
@@ -80,6 +84,30 @@ function addTrace(): void {
     source: "trace",
     paint: { "line-color": style.lineColor, "line-width": style.lineWeight },
   });
+  // POI markers as circle layer (no sprite assets, theme-switch safe)
+  const poiRadius: DataDrivenPropertyValueSpecification<number> = [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    5,
+    4,
+    12,
+    6,
+    16,
+    8,
+  ];
+  map.addLayer({
+    id: "trace-pois",
+    type: "circle",
+    source: "trace",
+    filter: ["==", "$type", "Point"],
+    paint: {
+      "circle-color": style.lineColor,
+      "circle-radius": poiRadius,
+      "circle-stroke-width": 2,
+      "circle-stroke-color": style.poiStrokeColor,
+    },
+  });
 }
 
 function applyStyle(): void {
@@ -92,6 +120,10 @@ function applyStyle(): void {
   if (map.getLayer("trace-line")) {
     map.setPaintProperty("trace-line", "line-color", style.lineColor);
     map.setPaintProperty("trace-line", "line-width", style.lineWeight);
+  }
+  if (map.getLayer("trace-pois")) {
+    map.setPaintProperty("trace-pois", "circle-color", style.lineColor);
+    map.setPaintProperty("trace-pois", "circle-stroke-color", style.poiStrokeColor);
   }
 }
 
@@ -107,14 +139,39 @@ onMounted(async () => {
     }
   }
   const style = tiles();
-  map = new maplibregl.Map({
+  const mapInstance = new maplibregl.Map({
     container: container.value,
     style: isDark.value ? style.dark : style.light,
   });
-  map.on("load", () => {
+  // Hover a point of interest: pointer cursor
+  mapInstance.on("mouseenter", "trace-pois", () => {
+    mapInstance.getCanvas().style.cursor = "pointer";
+  });
+  mapInstance.on("mouseleave", "trace-pois", () => {
+    mapInstance.getCanvas().style.cursor = "";
+  });
+  // Click a point of interest to read its name/description (text-only, no HTML injection)
+  mapInstance.on("click", "trace-pois", (e) => {
+    const props = e.features?.[0]?.properties ?? {};
+    const lines = [props.name, props.description ?? props.desc].filter(
+      (v): v is string => typeof v === "string" && v.length > 0,
+    );
+    if (!lines.length) return;
+    const content = document.createElement("div");
+    content.replaceChildren(
+      ...lines.map((line) => {
+        const p = document.createElement("p");
+        p.textContent = line;
+        return p;
+      }),
+    );
+    new maplibregl.Popup().setLngLat(e.lngLat).setDOMContent(content).addTo(mapInstance);
+  });
+  mapInstance.on("load", () => {
     addTrace();
     fitToTrace();
   });
+  map = mapInstance;
 });
 
 // Re-switch tile style when VitePress toggles dark mode
@@ -200,5 +257,30 @@ function download(): void {
 /* Label content is injected via v-html, outside the scoped styles */
 .geotrace-download :deep(svg) {
   flex-shrink: 0;
+}
+
+/* POI popup: compact box, VitePress article theme */
+.geotrace :deep(.maplibregl-popup) {
+  font-family: inherit;
+}
+.geotrace :deep(.maplibregl-popup-content) {
+  max-width: 220px;
+  padding: 8px 12px;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.geotrace :deep(.maplibregl-popup-content p) {
+  margin: 0 0 4px;
+}
+.geotrace :deep(.maplibregl-popup-content p:last-child) {
+  margin-bottom: 0;
+}
+.geotrace :deep(.maplibregl-popup-close-button) {
+  color: var(--vp-c-text-2);
+  font-size: 18px;
 }
 </style>

@@ -2,13 +2,15 @@ import type { FeatureCollection, Position } from "geojson";
 
 export type Bounds = [[number, number], [number, number]];
 
-// Collect all coordinates of a GeoJSON trace (v1: lines and polygons only)
+// Collect all coordinates of a GeoJSON trace (lines, polygons and points of interest)
 export function traceCoords(geojson: FeatureCollection): Position[] {
   const coords: Position[] = [];
   for (const feature of geojson.features) {
     const geom = feature.geometry;
     if (!geom) continue;
-    if (geom.type === "LineString" || geom.type === "MultiPoint") {
+    if (geom.type === "Point") {
+      coords.push(geom.coordinates as Position);
+    } else if (geom.type === "LineString" || geom.type === "MultiPoint") {
       coords.push(...(geom.coordinates as Position[]));
     } else if (geom.type === "MultiLineString" || geom.type === "Polygon") {
       coords.push(...(geom.coordinates.flat() as Position[]));

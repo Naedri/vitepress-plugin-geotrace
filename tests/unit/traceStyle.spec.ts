@@ -27,6 +27,16 @@ describe("resolveTraceStyle", () => {
     const style = resolveTraceStyle({ lineColor: "#ff0000", fillColor: "#00ff00" }, false);
     expect(style.fillColor).toBe("#00ff00");
   });
+
+  it("defaults poiStrokeColor to white in both themes and honors overrides", () => {
+    expect(resolveTraceStyle(undefined, false).poiStrokeColor).toBe("#ffffff");
+    expect(resolveTraceStyle(undefined, true).poiStrokeColor).toBe("#ffffff");
+    expect(resolveTraceStyle({ poiStrokeColor: "#000000" }, true).poiStrokeColor).toBe("#000000");
+    expect(
+      resolveTraceStyle({ poiStrokeColor: "#111111", dark: { poiStrokeColor: "#222222" } }, true)
+        .poiStrokeColor,
+    ).toBe("#222222");
+  });
 });
 
 describe("assertValidTraceStyle", () => {
@@ -43,6 +53,12 @@ describe("assertValidTraceStyle", () => {
   it("rejects a non-positive weight", () => {
     expect(() => assertValidTraceStyle({ dark: { lineWeight: 0 } }, "global")).toThrow(
       /dark\.lineWeight/,
+    );
+  });
+
+  it("rejects a bad poiStrokeColor with the property name", () => {
+    expect(() => assertValidTraceStyle({ poiStrokeColor: "red" }, "block")).toThrow(
+      /poiStrokeColor "red"/,
     );
   });
 });

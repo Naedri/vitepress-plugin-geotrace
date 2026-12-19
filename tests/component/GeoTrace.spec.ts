@@ -40,7 +40,7 @@ describe("GeoTrace", () => {
     const wrapper = mount(GeoTrace, {
       props: {
         data: fc,
-        sourceFile: "/traces/exemple.geojson",
+        sourceFile: "/traces/example.geojson",
         styleJson: "%7B%22lineColor%22%3A%22%2300ccff%22%7D",
       },
     });
@@ -50,7 +50,7 @@ describe("GeoTrace", () => {
 
   it("parses an encoded data string", () => {
     const wrapper = mount(GeoTrace, {
-      props: { data: encodeURIComponent(JSON.stringify(fc)), sourceFile: "/traces/exemple.kml" },
+      props: { data: encodeURIComponent(JSON.stringify(fc)), sourceFile: "/traces/example.kml" },
     });
     expect(wrapper.find(".geotrace-map").exists()).toBe(true);
   });
@@ -59,7 +59,7 @@ describe("GeoTrace", () => {
     const wrapper = mount(GeoTrace, {
       props: {
         data: fc,
-        sourceFile: "/traces/exemple.geojson",
+        sourceFile: "/traces/example.geojson",
         downloadLabel: encodeURIComponent("<strong>Save</strong> trace"),
       },
     });
@@ -68,7 +68,7 @@ describe("GeoTrace", () => {
 
   it("hides the download button when downloadLabel is empty", () => {
     const wrapper = mount(GeoTrace, {
-      props: { data: fc, sourceFile: "/traces/exemple.geojson", downloadLabel: "" },
+      props: { data: fc, sourceFile: "/traces/example.geojson", downloadLabel: "" },
     });
     expect(wrapper.find(".geotrace-download").exists()).toBe(false);
   });

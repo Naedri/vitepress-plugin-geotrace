@@ -8,6 +8,7 @@ Display GeoJSON / KML / GPX traces in VitePress via a `:::geo` Markdown containe
 - KML and GPX converted to GeoJSON at build time (no client conversion)
 - MapLibre GL rendering, OSM raster tiles (no API key)
 - Dark / light theme switch, auto zoom on the trace
+- Points of interest (KML placemarks, GPX waypoints, GeoJSON `Point` features) shown as markers; click one to read its name and description
 - Download button for the source file
 - Local files only in v1
 
@@ -77,12 +78,13 @@ geoConfig: defineGeoConfig({
 
 Built-in defaults (slightly different per theme so traces read well on both):
 
-| Property      | Light      | Dark       |
-| ------------- | ---------- | ---------- |
-| `lineColor`   | `#ff6600`  | `#ff8a3d`  |
-| `lineWeight`  | `3`        | `2.5`      |
-| `fillColor`   | line color | line color |
-| `fillOpacity` | `0.15`     | `0.25`     |
+| Property         | Light      | Dark       |
+| ---------------- | ---------- | ---------- |
+| `lineColor`      | `#ff6600`  | `#ff8a3d`  |
+| `lineWeight`     | `3`        | `2.5`      |
+| `fillColor`      | line color | line color |
+| `fillOpacity`    | `0.15`     | `0.25`     |
+| `poiStrokeColor` | `#ffffff`  | `#ffffff`  |
 
 ## Usage
 
@@ -97,19 +99,21 @@ lineColor: "#ff6600"
 
 ### Available properties
 
-| Prop            | Type   | Required | Default          |
-| --------------- | ------ | -------- | ---------------- |
-| `src`           | string | yes      | —                |
-| `lineColor`     | string | no       | `#ff6600`        |
-| `lineWeight`    | number | no       | `3`              |
-| `fillColor`     | string | no       | line color       |
-| `fillOpacity`   | number | no       | `0.15`           |
-| `downloadLabel` | string | no       | `Download trace` |
+| Prop             | Type   | Required | Default          |
+| ---------------- | ------ | -------- | ---------------- |
+| `src`            | string | yes      | —                |
+| `lineColor`      | string | no       | `#ff6600`        |
+| `lineWeight`     | number | no       | `3`              |
+| `fillColor`      | string | no       | line color       |
+| `fillOpacity`    | number | no       | `0.15`           |
+| `poiStrokeColor` | string | no       | `#ffffff`        |
+| `downloadLabel`  | string | no       | `Download trace` |
 
 - `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`)
 - `lineWeight`: line thickness in pixels
 - `fillColor`: polygon fill color
 - `fillOpacity`: polygon fill opacity (0–1)
+- `poiStrokeColor`: point-of-interest marker stroke color
 - `downloadLabel`: download button content; plain text or raw HTML (e.g. an inline `<svg>` icon), an empty string hides the button
 
 ### Customizing the download button

@@ -11,13 +11,21 @@ describe("convertKml", () => {
   it("converts a KML fixture to a GeoJSON FeatureCollection", () => {
     const fc = convertKml(fixture("trace.kml"));
     expect(fc.type).toBe("FeatureCollection");
-    expect(fc.features).toHaveLength(1);
+    expect(fc.features).toHaveLength(2);
     expect(fc.features[0].geometry?.type).toBe("LineString");
+  });
+
+  it("converts KML point placemarks to Point features with their properties", () => {
+    const fc = convertKml(fixture("trace.kml"));
+    const poi = fc.features.find((f) => f.geometry?.type === "Point");
+    expect(poi?.properties?.name).toBe("Water point");
+    expect(poi?.properties?.description).toBe("Spring water");
   });
 
   it("passes through an existing GeoJSON file", () => {
     const fc = convertKml(fixture("trace.geojson"));
     expect(fc.type).toBe("FeatureCollection");
+    expect(fc.features).toHaveLength(2);
     expect(fc.features[0].geometry?.type).toBe("LineString");
   });
 
@@ -49,6 +57,15 @@ describe("convertKml (gpx)", () => {
   it("converts a GPX fixture to a GeoJSON FeatureCollection", () => {
     const fc = convertKml(fixture("trace.gpx"));
     expect(fc.type).toBe("FeatureCollection");
+    expect(fc.features).toHaveLength(2);
     expect(fc.features[0].geometry?.type).toBe("LineString");
+    expect(fc.features[1].geometry?.type).toBe("Point");
+  });
+
+  it("converts GPX waypoints to Point features with their properties", () => {
+    const fc = convertKml(fixture("trace.gpx"));
+    const poi = fc.features.find((f) => f.geometry?.type === "Point");
+    expect(poi?.properties?.name).toBe("Water point");
+    expect(poi?.properties?.desc).toBe("Spring water");
   });
 });

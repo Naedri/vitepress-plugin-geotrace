@@ -24,6 +24,16 @@ describe("traceCoords", () => {
     ]);
   });
 
+  it("collects Point coordinates (points of interest)", () => {
+    const coords = traceCoords(
+      fc({
+        type: "Point",
+        coordinates: [2.3, 48.86],
+      }),
+    );
+    expect(coords).toEqual([[2.3, 48.86]]);
+  });
+
   it("flattens MultiPolygon coordinates", () => {
     const coords = traceCoords(
       fc({

@@ -81,6 +81,7 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
     if (prop("lineWeight")) blockStyle.lineWeight = Number(prop("lineWeight"));
     if (prop("fillColor")) blockStyle.fillColor = prop("fillColor");
     if (prop("fillOpacity")) blockStyle.fillOpacity = Number(prop("fillOpacity"));
+    if (prop("poiStrokeColor")) blockStyle.poiStrokeColor = prop("poiStrokeColor");
     for (const theme of ["light", "dark"] as const) {
       const nested = props[theme];
       if (typeof nested !== "object") continue;

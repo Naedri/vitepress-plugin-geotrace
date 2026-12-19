@@ -8,6 +8,8 @@ export interface GeoConfig {
   apiKeyEnv?: string;
   // Default trace appearance for all :::geo blocks (overridable per block)
   traceStyle?: TraceStyle;
+  // Download button content (plain text or HTML); empty string hides the button
+  downloadLabel?: string;
 }
 
 export function defineGeoConfig(config: GeoConfig): GeoConfig & { apiKey?: string } {

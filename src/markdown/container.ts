@@ -106,6 +106,12 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       }
     }
 
+    // Per-block label overrides the global one; "" hides the button
+    const blockLabel = prop("downloadLabel");
+    const downloadLabel = blockLabel !== undefined ? blockLabel : options.geoConfig?.downloadLabel;
+    const labelAttr =
+      downloadLabel !== undefined ? ` download-label="${encodeURIComponent(downloadLabel)}"` : "";
+
     // Remote srcs are fetched client-side by the component (GeoJSON only)
     const attrs = [
       src.startsWith("http")
@@ -120,7 +126,7 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       .filter(Boolean)
       .join(" ");
     const token = state.push("html_block", "", 0);
-    token.content = `<GeoTrace ${attrs} />\n`;
+    token.content = `<GeoTrace ${attrs}${labelAttr} />\n`;
     state.line = endLine + 1;
     return true;
   });

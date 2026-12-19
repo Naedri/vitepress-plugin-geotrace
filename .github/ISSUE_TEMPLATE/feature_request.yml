@@ -1,6 +1,6 @@
 name: "Feature request"
 description: Suggest a feature for vitepress-plugin-geotrace.
-labels: ["enhancement"]
+type: feature
 body:
   - type: textarea
     attributes:

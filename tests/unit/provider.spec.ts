@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Attribution, Provider } from "../../src/config/provider";
-import { providers } from "../../src/config/providers";
+import { Attribution, Provider } from "@/config";
+import { providers } from "@/config";
 
 describe("Provider metadata", () => {
   it("has unique config values", () => {

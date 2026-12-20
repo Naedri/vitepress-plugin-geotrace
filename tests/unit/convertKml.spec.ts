@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { convertKml } from "../../src/build/convertKml";
+import { convertKml } from "@/build";
 
 const fixture = (name: string) => join(__dirname, "../fixtures", name);
 

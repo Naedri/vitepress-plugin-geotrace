@@ -5,13 +5,18 @@ import dts from "vite-plugin-dts";
 
 export default defineConfig({
   plugins: [vue(), dts({ tsconfigPath: "./tsconfig.json", include: ["src"] })],
+  resolve: {
+    alias: {
+      "@": resolve(import.meta.dirname, "src"),
+    },
+  },
   build: {
     lib: {
       entry: {
         index: resolve(import.meta.dirname, "src/index.ts"),
-        client: resolve(import.meta.dirname, "src/client/GeoTrace.vue"),
-        markdown: resolve(import.meta.dirname, "src/markdown/container.ts"),
-        config: resolve(import.meta.dirname, "src/config/defineGeoConfig.ts"),
+        client: resolve(import.meta.dirname, "src/components/GeoTrace.vue"),
+        markdown: resolve(import.meta.dirname, "src/markdown/index.ts"),
+        config: resolve(import.meta.dirname, "src/config/index.ts"),
       },
       formats: ["es"],
       cssFileName: "style",

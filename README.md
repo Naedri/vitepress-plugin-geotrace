@@ -42,7 +42,7 @@ export default defineConfig({
 
 Pick a tile provider with `provider` in `defineGeoConfig` (default: `osm`).
 The supported providers, their documentation URLs and their required credits are
-declared in [`src/config/provider.ts`](./src/config/provider.ts) (`Provider` and `Attribution`):
+declared in [`provider.ts`](./src/config/provider.ts):
 
 | Provider      | Light                        | Dark                      | API key | Documentation                                                                              |
 | ------------- | ---------------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------ |
@@ -72,9 +72,9 @@ Only needed for providers that require a key (e.g. `maptiler`); keyless provider
    ```diff
    +import { loadEnv } from "vite";
     import { geoTracePlugin } from "vitepress-plugin-geotrace";
-   +
+
    +Object.assign(process.env, loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), ""));
-   +
+
     export default defineConfig({
       markdown: {
    -    config: (md) => geoTracePlugin(md, { srcRoot: "./public" }),

@@ -7,7 +7,7 @@ import maplibregl, {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { providers } from "../config/providers";
+import { providers, type Provider } from "../config/providers";
 import { resolveTraceStyle, type TraceStyle } from "../config/traceStyle";
 import { downloadTrace } from "./downloadTrace";
 import { boundsOf, traceCoords } from "./fitBounds";
@@ -48,7 +48,7 @@ const styleForTheme = () =>
   );
 
 function tiles() {
-  const preset = providers[props.provider];
+  const preset = providers[props.provider as Provider];
   if (!preset) throw new Error(`Unknown tile provider: ${props.provider}`);
   return preset(props.apiKey || undefined);
 }

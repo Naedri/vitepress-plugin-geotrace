@@ -38,6 +38,55 @@ export default defineConfig({
 });
 ```
 
+### Map providers
+
+Pick a tile provider with `provider` in `defineGeoConfig` (default: `osm`).
+The supported providers, their documentation URLs and their required credits are
+declared in [`src/config/provider.ts`](./src/config/provider.ts) (`Provider` and `Attribution`):
+
+| Provider      | Light                        | Dark                      | API key | Documentation                                                                              |
+| ------------- | ---------------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| `osm`         | OpenStreetMap                | CARTO Dark Matter         | no      | [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/)                    |
+| `osm-tinted`  | OpenStreetMap                | OSM dimmed/desaturated    | no      | [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/)                    |
+| `carto`       | CARTO Positron               | CARTO Dark Matter         | no      | [CARTO basemaps](https://carto.com/basemaps/)                                              |
+| `esri`        | Esri Light Gray Canvas       | Esri Dark Gray Canvas     | no      | [Esri attribution](https://developers.arcgis.com/documentation/esri-and-data-attribution/) |
+| `openfreemap` | OpenFreeMap Liberty (vector) | OpenFreeMap Dark (vector) | no      | [OpenFreeMap](https://openfreemap.org/)                                                    |
+| `maptiler`    | MapTiler Streets             | MapTiler Dark             | yes     | [MapTiler credits](https://www.maptiler.com/copyright/)                                    |
+
+Keyless providers still require attribution (embedded in the styles, see `Attribution`);
+the CARTO and Esri free tiers are rate-limited. `osm-tinted` is a tint of standard tiles,
+not a true dark style. `maptiler` reads its key from `apiKeyEnv`.
+
+### Storing the API key in a .env file
+
+Only needed for providers that require a key (e.g. `maptiler`); keyless providers don't need it.
+
+1. Create a `.env` file at the project root (gitignored, see [.env.example](./.env.example)):
+
+   ```env
+   MAPTILER_KEY=your_key_here
+   ```
+
+2. Load it at the top of `.vitepress/config.ts` and point `apiKeyEnv` to the variable name:
+
+   ```diff
+   +import { loadEnv } from "vite";
+    import { geoTracePlugin } from "vitepress-plugin-geotrace";
+   +
+   +Object.assign(process.env, loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), ""));
+   +
+    export default defineConfig({
+      markdown: {
+   -    config: (md) => geoTracePlugin(md, { srcRoot: "./public" }),
+   +    config: (md) =>
+   +      geoTracePlugin(md, {
+   +        srcRoot: "./public",
+   +        geoConfig: defineGeoConfig({ provider: "maptiler", apiKeyEnv: "MAPTILER_KEY" }),
+   +      }),
+      },
+   });
+   ```
+
 ### Register the component
 
 In `.vitepress/theme/index.ts`:

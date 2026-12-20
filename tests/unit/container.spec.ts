@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import MarkdownIt from "markdown-it";
 import { describe, expect, it, vi } from "vitest";
-import { geoTracePlugin } from "../../src/markdown/container";
+import { geoTracePlugin } from "@/markdown";
 
 const md = () => {
   const instance = new MarkdownIt();
@@ -86,17 +86,17 @@ describe("geoTracePlugin", () => {
   });
 
   it("calls convertKml for a .kml source", async () => {
-    vi.doMock("../../src/build/convertKml", () => ({
+    vi.doMock("@/build", () => ({
       convertKml: vi.fn(() => ({ type: "FeatureCollection", features: [] })),
     }));
     vi.resetModules();
-    const { geoTracePlugin: plugin } = await import("../../src/markdown/container");
-    const { convertKml } = await import("../../src/build/convertKml");
+    const { geoTracePlugin: plugin } = await import("@/markdown");
+    const { convertKml } = await import("@/build");
     const instance = new MarkdownIt();
     plugin(instance, { srcRoot: join(__dirname, "../fixtures") });
     instance.render(":::geo\nsrc: trace.kml\n:::\n");
     expect(convertKml).toHaveBeenCalledOnce();
-    vi.doUnmock("../../src/build/convertKml");
+    vi.doUnmock("@/build");
   });
 });
 
@@ -130,6 +130,39 @@ describe("downloadLabel", () => {
   it("encodes an empty per-block downloadLabel so the component hides the button", () => {
     const html = md().render(':::geo\nsrc: trace.kml\ndownloadLabel: ""\n:::\n');
     expect(html).toContain('download-label=""');
+  });
+});
+
+describe("fullscreenLabel", () => {
+  it("emits no fullscreen-label attribute when unset (component default applies)", () => {
+    const html = md().render(":::geo\nsrc: trace.kml\n:::\n");
+    expect(html).not.toContain("fullscreen-label=");
+  });
+
+  it("passes the global fullscreenLabel from geoConfig", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, {
+      srcRoot: join(__dirname, "../fixtures"),
+      geoConfig: { fullscreenLabel: "Plein écran" },
+    });
+    const html = instance.render(":::geo\nsrc: trace.kml\n:::\n");
+    expect(html).toContain(`fullscreen-label="${encodeURIComponent("Plein écran")}"`);
+  });
+
+  it("lets a per-block fullscreenLabel override the global one", () => {
+    const instance = new MarkdownIt();
+    geoTracePlugin(instance, {
+      srcRoot: join(__dirname, "../fixtures"),
+      geoConfig: { fullscreenLabel: "Global" },
+    });
+    const html = instance.render(':::geo\nsrc: trace.kml\nfullscreenLabel: "<svg />"\n:::\n');
+    expect(html).toContain(`fullscreen-label="${encodeURIComponent("<svg />")}"`);
+    expect(html).not.toContain("Global");
+  });
+
+  it("encodes an empty per-block fullscreenLabel so the component hides the button", () => {
+    const html = md().render(':::geo\nsrc: trace.kml\nfullscreenLabel: ""\n:::\n');
+    expect(html).toContain('fullscreen-label=""');
   });
 });
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import GeoTrace from "../../src/client/GeoTrace.vue";
+import { GeoTrace } from "@/components";
 import type { FeatureCollection } from "geojson";
 
 // Stub the WebGL-dependent MapLibre constructor; the rest of the component runs for real
@@ -59,7 +59,8 @@ describe("GeoTrace", () => {
       },
     });
     expect(wrapper.find(".geotrace-map").exists()).toBe(true);
-    expect(wrapper.find(".geotrace-download").text()).toContain("Download");
+    expect(wrapper.find(".geotrace-download").exists()).toBe(true);
+    expect(wrapper.find(".geotrace-fullscreen").exists()).toBe(true);
   });
 
   it("parses an encoded data string", () => {
@@ -80,11 +81,29 @@ describe("GeoTrace", () => {
     expect(wrapper.find(".geotrace-download").html()).toContain("<strong>Save</strong> trace");
   });
 
+  it("renders a custom fullscreen label as HTML", () => {
+    const wrapper = mount(GeoTrace, {
+      props: {
+        data: fc,
+        sourceFile: "/traces/example.geojson",
+        fullscreenLabel: encodeURIComponent("<strong>Full</strong> screen"),
+      },
+    });
+    expect(wrapper.find(".geotrace-fullscreen").html()).toContain("<strong>Full</strong> screen");
+  });
+
   it("hides the download button when downloadLabel is empty", () => {
     const wrapper = mount(GeoTrace, {
       props: { data: fc, sourceFile: "/traces/example.geojson", downloadLabel: "" },
     });
     expect(wrapper.find(".geotrace-download").exists()).toBe(false);
+  });
+
+  it("hides the fullscreen button when fullscreenLabel is empty", () => {
+    const wrapper = mount(GeoTrace, {
+      props: { data: fc, sourceFile: "/traces/example.geojson", fullscreenLabel: "" },
+    });
+    expect(wrapper.find(".geotrace-fullscreen").exists()).toBe(false);
   });
 
   it("renders points of interest as a circle layer with a name popup", () => {

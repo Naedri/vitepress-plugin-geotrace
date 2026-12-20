@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
 import type MarkdownIt from "markdown-it";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
-import { convertKml } from "../build/convertKml";
-import type { GeoConfig } from "../config/defineGeoConfig";
-import { assertValidTraceStyle, type TraceStyle } from "../config/traceStyle";
+import { convertKml } from "../build";
+import type { GeoConfig } from "../config";
+import { assertValidTraceStyle, type TraceStyle } from "../config";
 
 export interface GeoTracePluginOptions {
   // Root directory used to resolve local `src` paths
@@ -113,6 +113,17 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
     const labelAttr =
       downloadLabel !== undefined ? ` download-label="${encodeURIComponent(downloadLabel)}"` : "";
 
+    // Per-block fullscreen label overrides the global one; "" hides the button
+    const blockFullscreenLabel = prop("fullscreenLabel");
+    const fullscreenLabel =
+      blockFullscreenLabel !== undefined
+        ? blockFullscreenLabel
+        : options.geoConfig?.fullscreenLabel;
+    const fullscreenLabelAttr =
+      fullscreenLabel !== undefined
+        ? ` fullscreen-label="${encodeURIComponent(fullscreenLabel)}"`
+        : "";
+
     // Remote srcs are fetched client-side by the component (GeoJSON only)
     const attrs = [
       src.startsWith("http")
@@ -127,7 +138,7 @@ export function geoTracePlugin(md: MarkdownIt, options: GeoTracePluginOptions): 
       .filter(Boolean)
       .join(" ");
     const token = state.push("html_block", "", 0);
-    token.content = `<GeoTrace ${attrs}${labelAttr} />\n`;
+    token.content = `<GeoTrace ${attrs}${labelAttr}${fullscreenLabelAttr} />\n`;
     state.line = endLine + 1;
     return true;
   });

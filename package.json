@@ -23,15 +23,15 @@
       "import": "./dist/index.js"
     },
     "./client": {
-      "types": "./dist/client/GeoTrace.vue.d.ts",
+      "types": "./dist/components/GeoTrace.vue.d.ts",
       "import": "./dist/client.js"
     },
     "./markdown": {
-      "types": "./dist/markdown/container.d.ts",
+      "types": "./dist/markdown/index.d.ts",
       "import": "./dist/markdown.js"
     },
     "./config": {
-      "types": "./dist/config/defineGeoConfig.d.ts",
+      "types": "./dist/config/index.d.ts",
       "import": "./dist/config.js"
     },
     "./style.css": "./dist/style.css"

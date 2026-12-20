@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StyleSpecification } from "maplibre-gl";
-import { defineGeoConfig } from "../../src/config/defineGeoConfig";
-import { Attribution, Provider } from "../../src/config/provider";
-import { providers, type MapStyle } from "../../src/config/providers";
+import { defineGeoConfig } from "@/config";
+import { Attribution, Provider } from "@/config";
+import { providers, type MapStyle } from "@/config";
 
 describe("defineGeoConfig", () => {
   it("resolves the API key from the environment", () => {

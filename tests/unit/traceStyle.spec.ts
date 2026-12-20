@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertValidTraceStyle, resolveTraceStyle } from "../../src/config/traceStyle";
+import { assertValidTraceStyle, resolveTraceStyle } from "@/config";
 
 describe("resolveTraceStyle", () => {
   it("returns the built-in defaults for an empty style", () => {

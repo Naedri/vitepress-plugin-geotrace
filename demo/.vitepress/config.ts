@@ -1,9 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitepress";
 import { loadEnv } from "vite";
-import { geoTracePlugin } from "../../src/markdown/container";
-import { defineGeoConfig } from "../../src/config/defineGeoConfig";
-import { Provider } from "../../src/config/provider";
+import { geoTracePlugin } from "../../src/markdown";
+import { defineGeoConfig, Provider } from "../../src/config";
 
 // Load .env files into process.env (environment variables take precedence).
 Object.assign(process.env, loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), ""));
@@ -11,6 +10,13 @@ Object.assign(process.env, loadEnv(process.env.NODE_ENV ?? "development", proces
 export default defineConfig({
   // GitHub Pages serves project sites from /<repo>/
   base: process.env.BASE_PATH ?? "/",
+  vite: {
+    resolve: {
+      alias: {
+        "@": resolve(import.meta.dirname, "../../src"),
+      },
+    },
+  },
   markdown: {
     config(md) {
       geoTracePlugin(md, {

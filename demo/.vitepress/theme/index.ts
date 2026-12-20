@@ -1,5 +1,5 @@
 import DefaultTheme from "vitepress/theme";
-import GeoTrace from "../../../src/client/GeoTrace.vue";
+import { GeoTrace } from "../../../src/components";
 
 export default {
   extends: DefaultTheme,

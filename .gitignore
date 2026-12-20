@@ -8,3 +8,8 @@ demo/.vitepress/cache
 # Dev plans (local only)
 PLAN.md
 PLAN-trimmed/
+
+# Local environment files (API keys)
+.env
+.env.*
+!.env.example

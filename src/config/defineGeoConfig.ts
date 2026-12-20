@@ -11,6 +11,8 @@ export interface GeoConfig {
   traceStyle?: TraceStyle;
   // Download button content (plain text or HTML); empty string hides the button
   downloadLabel?: string;
+  // Fullscreen button content (plain text or HTML); empty string hides the button
+  fullscreenLabel?: string;
 }
 
 export function defineGeoConfig(config: GeoConfig): GeoConfig & { apiKey?: string } {

@@ -50,30 +50,34 @@ dark:
 lineColor: "#4fc3f7"
 :::
 
-## Custom download button label (inline SVG icon)
+## Custom button label
 
 ```md
 :::geo
 src: /traces/example.kml
-downloadLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Télécharger'
+downloadLabel: 'Download'
+fullscreenLabel: 'FullscreenLabel'
 :::
 ```
 
 :::geo
 src: /traces/example.kml
-downloadLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Télécharger'
+downloadLabel: 'Download'
+fullscreenLabel: 'FullscreenLabel'
 :::
 
-## Hidden download button (`downloadLabel` empty)
+## Hidden download and fullscreen buttons
 
 ```md
 :::geo
 src: /traces/example.geojson
 downloadLabel: ""
+fullscreenLabel: ""
 :::
 ```
 
 :::geo
 src: /traces/example.geojson
 downloadLabel: ""
+fullscreenLabel: ""
 :::

@@ -7,11 +7,10 @@ import maplibregl, {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { providers, type Provider } from "../config/providers";
-import { resolveTraceStyle, type TraceStyle } from "../config/traceStyle";
-import { downloadTrace } from "./downloadTrace";
-import { boundsOf, traceCoords } from "./fitBounds";
-import { useMapTheme } from "./useMapTheme";
+import { providers, resolveTraceStyle, type Provider, type TraceStyle } from "@/config";
+import { downloadTrace, boundsOf, traceCoords } from "@/utils";
+import { useMapTheme } from "@/composables";
+import { DownloadIcon, FullscreenIcon } from "@/components/icons";
 
 const props = withDefaults(
   defineProps<{
@@ -22,20 +21,36 @@ const props = withDefaults(
     apiKey?: string;
     // Build-time resolved style (global defaults merged with per-block overrides), JSON-encoded
     styleJson?: string;
-    // Download button content (plain text or HTML); empty string hides the button
+    // Download button content (plain text or HTML); undefined = default icon, empty string hides the button
     downloadLabel?: string;
+    // Fullscreen button content (plain text or HTML); undefined = default icon, empty string hides the button
+    fullscreenLabel?: string;
   }>(),
-  { provider: "osm", apiKey: "", styleJson: "", lineColor: "", downloadLabel: "Download trace" },
+  {
+    provider: "osm",
+    apiKey: "",
+    styleJson: "",
+    lineColor: "",
+  },
 );
 
 const container = ref<HTMLElement>();
+const isFullscreen = ref(false);
 let map: MapLibreMap | undefined;
 const { isDark } = useMapTheme();
 
-// downloadLabel arrives percent-encoded from the markdown container
+// Labels arrive percent-encoded from the markdown container
+// undefined = show default icon component, "" = hide button, string = custom HTML content
 const downloadLabel = computed(() =>
   props.downloadLabel ? decodeURIComponent(props.downloadLabel) : "",
 );
+const fullscreenLabel = computed(() =>
+  props.fullscreenLabel ? decodeURIComponent(props.fullscreenLabel) : "",
+);
+const showDownloadButton = computed(() => props.downloadLabel !== "");
+const showFullscreenButton = computed(() => props.fullscreenLabel !== "");
+const useDownloadIcon = computed(() => props.downloadLabel === undefined);
+const useFullscreenIcon = computed(() => props.fullscreenLabel === undefined);
 
 const traceStyle: TraceStyle = props.styleJson
   ? (JSON.parse(decodeURIComponent(props.styleJson)) as TraceStyle)
@@ -172,6 +187,11 @@ onMounted(async () => {
     fitToTrace();
   });
   map = mapInstance;
+
+  // Listen for fullscreen changes
+  document.addEventListener("fullscreenchange", () => {
+    isFullscreen.value = !!document.fullscreenElement;
+  });
 });
 
 // Re-switch tile style when VitePress toggles dark mode
@@ -186,30 +206,67 @@ watch(isDark, (dark) => {
 
 onBeforeUnmount(() => {
   map?.remove();
+  document.removeEventListener("fullscreenchange", () => {
+    isFullscreen.value = !!document.fullscreenElement;
+  });
 });
 
 function download(): void {
   downloadTrace(props.sourceFile);
 }
+
+async function toggleFullscreen(): Promise<void> {
+  if (!container.value) return;
+  try {
+    if (!document.fullscreenElement) {
+      await container.value.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch (err) {
+    console.error("Fullscreen toggle failed:", err);
+  }
+}
 </script>
 
 <template>
-  <div class="geotrace">
+  <div ref="container" class="geotrace" :class="{ 'geotrace--fullscreen': isFullscreen }">
     <p v-if="loadError" class="geotrace-error">Failed to load trace: {{ sourceFile }}</p>
     <div v-else ref="container" class="geotrace-map" />
-    <button
-      v-if="downloadLabel && !sourceFile.startsWith('http')"
-      class="geotrace-download"
-      type="button"
-      @click="download"
-      v-html="downloadLabel"
-    />
+    <div class="geotrace-controls">
+      <button
+        v-if="showFullscreenButton"
+        class="geotrace-fullscreen"
+        type="button"
+        :title="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
+        @click="toggleFullscreen"
+      >
+        <FullscreenIcon v-if="useFullscreenIcon" />
+        <span v-else v-html="fullscreenLabel" />
+      </button>
+      <button
+        v-if="showDownloadButton && !sourceFile.startsWith('http')"
+        class="geotrace-download"
+        type="button"
+        @click="download"
+      >
+        <DownloadIcon v-if="useDownloadIcon" />
+        <span v-else v-html="downloadLabel" />
+      </button>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .geotrace {
   position: relative;
+}
+.geotrace--fullscreen {
+  width: 100vw;
+  height: 100vh;
+}
+.geotrace--fullscreen .geotrace-map {
+  height: 100vh;
 }
 .geotrace-map {
   height: 400px;
@@ -223,20 +280,27 @@ function download(): void {
   justify-content: center;
   color: var(--vp-c-text-2);
 }
-.geotrace-download {
+.geotrace-controls {
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 1;
 
+  display: flex;
+  gap: 8px;
+}
+.geotrace-download,
+.geotrace-fullscreen {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 
   border-radius: 20px;
-  padding: 0 20px;
+  padding: 0 12px;
   line-height: 38px;
   font-size: 14px;
+  min-width: 38px;
 
   color: var(--vp-button-alt-text);
   background-color: var(--vp-button-alt-bg);
@@ -255,8 +319,10 @@ function download(): void {
 }
 
 /* Label content is injected via v-html, outside the scoped styles */
-.geotrace-download :deep(svg) {
+.geotrace-download :deep(svg),
+.geotrace-fullscreen :deep(svg) {
   flex-shrink: 0;
+  margin: 2px;
 }
 
 /* Cancel VitePress summary margin on the attribution info icon */

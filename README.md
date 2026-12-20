@@ -9,7 +9,8 @@ Display GeoJSON / KML / GPX traces in VitePress via a `:::geo` Markdown containe
 - MapLibre GL rendering, OSM raster tiles (no API key)
 - Dark / light theme switch, auto zoom on the trace
 - Points of interest (KML placemarks, GPX waypoints, GeoJSON `Point` features) shown as markers; click one to read its name and description
-- Download button for the source file
+- Download button for the source file (icon by default)
+- Fullscreen toggle button for the map (icon by default)
 - Local files only in v1
 
 ## Installation
@@ -148,35 +149,41 @@ lineColor: "#ff6600"
 
 ### Available properties
 
-| Prop             | Type   | Required | Default          |
-| ---------------- | ------ | -------- | ---------------- |
-| `src`            | string | yes      | —                |
-| `lineColor`      | string | no       | `#ff6600`        |
-| `lineWeight`     | number | no       | `3`              |
-| `fillColor`      | string | no       | line color       |
-| `fillOpacity`    | number | no       | `0.15`           |
-| `poiStrokeColor` | string | no       | `#ffffff`        |
-| `downloadLabel`  | string | no       | `Download trace` |
+| Prop              | Type   | Required | Default         |
+| ----------------- | ------ | -------- | --------------- |
+| `src`             | string | yes      | —               |
+| `lineColor`       | string | no       | `#ff6600`       |
+| `lineWeight`      | number | no       | `3`             |
+| `fillColor`       | string | no       | line color      |
+| `fillOpacity`     | number | no       | `0.15`          |
+| `poiStrokeColor`  | string | no       | `#ffffff`       |
+| `downloadLabel`   | string | no       | download icon   |
+| `fullscreenLabel` | string | no       | fullscreen icon |
 
 - `src`: local path relative to `srcRoot` (`.kml`, `.gpx` or `.geojson`)
 - `lineWeight`: line thickness in pixels
 - `fillColor`: polygon fill color
 - `fillOpacity`: polygon fill opacity (0–1)
 - `poiStrokeColor`: point-of-interest marker stroke color
-- `downloadLabel`: download button content; plain text or raw HTML (e.g. an inline `<svg>` icon), an empty string hides the button
+- `downloadLabel`: download button content; plain text or raw HTML (e.g. an inline `<svg>` icon), an empty string hides the button. Defaults to a download icon.
+- `fullscreenLabel`: fullscreen toggle button content; plain text or raw HTML (e.g. an inline `<svg>` icon), an empty string hides the button. Defaults to a fullscreen icon.
 
-### Customizing the download button
+### Customizing the download and fullscreen buttons
 
-Set a site-wide label with `downloadLabel` in `defineGeoConfig`, or per block in the `:::geo` container (the block value wins). The value can be plain text or HTML, so you can use an icon instead of text. An empty string removes the button entirely:
+Set site-wide labels with `downloadLabel` and `fullscreenLabel` in `defineGeoConfig`, or per block in the `:::geo` container (the block value wins). The values can be plain text or HTML, so you can use text instead of icons. An empty string removes the button entirely:
 
 ```ts
-geoConfig: defineGeoConfig({ downloadLabel: "Télécharger la trace" });
+geoConfig: defineGeoConfig({
+  downloadLabel: "Télécharger la trace",
+  fullscreenLabel: "Plein écran",
+});
 ```
 
 ```md
 :::geo
 src: /traces/hike.kml
 downloadLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Télécharger'
+fullscreenLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg> Plein écran'
 :::
 ```
 
@@ -184,6 +191,7 @@ downloadLabel: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" v
 :::geo
 src: /traces/hike.kml
 downloadLabel: ""
+fullscreenLabel: ""
 :::
 ```
 

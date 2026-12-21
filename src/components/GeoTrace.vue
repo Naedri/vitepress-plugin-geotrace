@@ -5,21 +5,11 @@ import maplibregl, {
   type DataDrivenPropertyValueSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { watch } from "vue";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { providers, resolveTraceStyle, type Provider, type TraceStyle } from "@/config";
 import { downloadTrace, boundsOf, traceCoords } from "@/utils";
-import { useMapTheme } from "@/composables";
+import { useFullscreen, useMapTheme } from "@/composables";
 import { DownloadIcon, FullscreenIcon } from "@/components/icons";
-
-type FullscreenElement = HTMLElement & {
-  webkitRequestFullscreen?: () => void;
-};
-type FullscreenDocument = Document & {
-  webkitFullscreenElement?: Element | null;
-  webkitExitFullscreen?: () => void;
-  webkitCancelFullScreen?: () => void;
-};
 
 const props = withDefaults(
   defineProps<{
@@ -45,9 +35,10 @@ const props = withDefaults(
 
 const container = ref<HTMLElement>();
 const mapContainer = ref<HTMLElement>();
-const isFullscreen = ref(false);
-const isPseudoFullscreen = ref(false);
 let map: MapLibreMap | undefined;
+const { isFullscreen, isPseudoFullscreen, toggleFullscreen } = useFullscreen(container, () =>
+  map?.resize(),
+);
 const { isDark } = useMapTheme();
 
 // Labels arrive percent-encoded from the markdown container
@@ -198,10 +189,6 @@ onMounted(async () => {
     fitToTrace();
   });
   map = mapInstance;
-
-  // Listen for native and WebKit fullscreen changes
-  document.addEventListener("fullscreenchange", handleFullscreenChange);
-  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 });
 
 // Re-switch tile style when VitePress toggles dark mode
@@ -216,8 +203,6 @@ watch(isDark, (dark) => {
 
 onBeforeUnmount(() => {
   map?.remove();
-  document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
 });
 
 async function download(): Promise<void> {
@@ -225,55 +210,6 @@ async function download(): Promise<void> {
     await downloadTrace(props.sourceFile);
   } catch (err) {
     console.error("Download failed:", err);
-  }
-}
-
-function getFullscreenElement(): Element | null | undefined {
-  return document.fullscreenElement || (document as FullscreenDocument).webkitFullscreenElement;
-}
-
-function handleFullscreenChange(): void {
-  isFullscreen.value = getFullscreenElement() === container.value || isPseudoFullscreen.value;
-  map?.resize();
-}
-
-async function togglePseudoFullscreen(): Promise<void> {
-  isPseudoFullscreen.value = !isPseudoFullscreen.value;
-  isFullscreen.value = isPseudoFullscreen.value;
-  await nextTick();
-  map?.resize();
-}
-
-async function toggleFullscreen(): Promise<void> {
-  const element = container.value as FullscreenElement | undefined;
-  if (!element) return;
-  const doc = document as FullscreenDocument;
-  const fullscreenElement = getFullscreenElement();
-
-  if (isPseudoFullscreen.value) {
-    await togglePseudoFullscreen();
-    return;
-  }
-
-  try {
-    if (fullscreenElement) {
-      if (document.exitFullscreen) {
-        await document.exitFullscreen();
-      } else if (doc.webkitExitFullscreen) {
-        doc.webkitExitFullscreen();
-      } else {
-        doc.webkitCancelFullScreen?.();
-      }
-    } else if (element.requestFullscreen) {
-      await element.requestFullscreen();
-    } else if (element.webkitRequestFullscreen) {
-      element.webkitRequestFullscreen();
-    } else {
-      await togglePseudoFullscreen();
-    }
-  } catch (err) {
-    console.error("Fullscreen toggle failed:", err);
-    if (!fullscreenElement) await togglePseudoFullscreen();
   }
 }
 </script>

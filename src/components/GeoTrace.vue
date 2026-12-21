@@ -211,8 +211,12 @@ onBeforeUnmount(() => {
   });
 });
 
-function download(): void {
-  downloadTrace(props.sourceFile);
+async function download(): Promise<void> {
+  try {
+    await downloadTrace(props.sourceFile);
+  } catch (err) {
+    console.error("Download failed:", err);
+  }
 }
 
 async function toggleFullscreen(): Promise<void> {

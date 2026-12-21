@@ -6,11 +6,20 @@ import maplibregl, {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { watch } from "vue";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { providers, resolveTraceStyle, type Provider, type TraceStyle } from "@/config";
 import { downloadTrace, boundsOf, traceCoords } from "@/utils";
 import { useMapTheme } from "@/composables";
 import { DownloadIcon, FullscreenIcon } from "@/components/icons";
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => void;
+};
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void;
+  webkitCancelFullScreen?: () => void;
+};
 
 const props = withDefaults(
   defineProps<{
@@ -35,7 +44,9 @@ const props = withDefaults(
 );
 
 const container = ref<HTMLElement>();
+const mapContainer = ref<HTMLElement>();
 const isFullscreen = ref(false);
+const isPseudoFullscreen = ref(false);
 let map: MapLibreMap | undefined;
 const { isDark } = useMapTheme();
 
@@ -143,7 +154,7 @@ function applyStyle(): void {
 }
 
 onMounted(async () => {
-  if (!container.value) return;
+  if (!container.value || !mapContainer.value) return;
   // Remote GeoJSON src: fetch client-side (KML remote is refused at build time)
   if (!geojson && /^https?:\/\/.+\.geojson($|\?)/.test(props.sourceFile)) {
     try {
@@ -155,7 +166,7 @@ onMounted(async () => {
   }
   const style = tiles();
   const mapInstance = new maplibregl.Map({
-    container: container.value,
+    container: mapContainer.value,
     style: isDark.value ? style.dark : style.light,
   });
   // Hover a point of interest: pointer cursor
@@ -188,10 +199,9 @@ onMounted(async () => {
   });
   map = mapInstance;
 
-  // Listen for fullscreen changes
-  document.addEventListener("fullscreenchange", () => {
-    isFullscreen.value = !!document.fullscreenElement;
-  });
+  // Listen for native and WebKit fullscreen changes
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 });
 
 // Re-switch tile style when VitePress toggles dark mode
@@ -206,9 +216,8 @@ watch(isDark, (dark) => {
 
 onBeforeUnmount(() => {
   map?.remove();
-  document.removeEventListener("fullscreenchange", () => {
-    isFullscreen.value = !!document.fullscreenElement;
-  });
+  document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
 });
 
 async function download(): Promise<void> {
@@ -219,24 +228,67 @@ async function download(): Promise<void> {
   }
 }
 
+function getFullscreenElement(): Element | null | undefined {
+  return document.fullscreenElement || (document as FullscreenDocument).webkitFullscreenElement;
+}
+
+function handleFullscreenChange(): void {
+  isFullscreen.value = getFullscreenElement() === container.value || isPseudoFullscreen.value;
+  map?.resize();
+}
+
+async function togglePseudoFullscreen(): Promise<void> {
+  isPseudoFullscreen.value = !isPseudoFullscreen.value;
+  isFullscreen.value = isPseudoFullscreen.value;
+  await nextTick();
+  map?.resize();
+}
+
 async function toggleFullscreen(): Promise<void> {
-  if (!container.value) return;
+  const element = container.value as FullscreenElement | undefined;
+  if (!element) return;
+  const doc = document as FullscreenDocument;
+  const fullscreenElement = getFullscreenElement();
+
+  if (isPseudoFullscreen.value) {
+    await togglePseudoFullscreen();
+    return;
+  }
+
   try {
-    if (!document.fullscreenElement) {
-      await container.value.requestFullscreen();
+    if (fullscreenElement) {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      } else {
+        doc.webkitCancelFullScreen?.();
+      }
+    } else if (element.requestFullscreen) {
+      await element.requestFullscreen();
+    } else if (element.webkitRequestFullscreen) {
+      element.webkitRequestFullscreen();
     } else {
-      await document.exitFullscreen();
+      await togglePseudoFullscreen();
     }
   } catch (err) {
     console.error("Fullscreen toggle failed:", err);
+    if (!fullscreenElement) await togglePseudoFullscreen();
   }
 }
 </script>
 
 <template>
-  <div ref="container" class="geotrace" :class="{ 'geotrace--fullscreen': isFullscreen }">
+  <div
+    ref="container"
+    class="geotrace"
+    :class="{
+      'geotrace--fullscreen': isFullscreen,
+      'geotrace--pseudo-fullscreen': isPseudoFullscreen,
+    }"
+  >
     <p v-if="loadError" class="geotrace-error">Failed to load trace: {{ sourceFile }}</p>
-    <div v-else ref="container" class="geotrace-map" />
+    <div v-else ref="mapContainer" class="geotrace-map" />
     <div class="geotrace-controls">
       <button
         v-if="showFullscreenButton"
@@ -268,6 +320,11 @@ async function toggleFullscreen(): Promise<void> {
 .geotrace--fullscreen {
   width: 100vw;
   height: 100vh;
+}
+.geotrace--pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
 }
 .geotrace--fullscreen .geotrace-map {
   height: 100vh;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
+import maplibregl from "maplibre-gl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GeoTrace } from "@/components";
 import type { FeatureCollection } from "geojson";
@@ -18,6 +19,7 @@ const mapStubs = {
   fitBounds: vi.fn(),
   setStyle: vi.fn(),
   remove: vi.fn(),
+  resize: vi.fn(),
 };
 const popupStub = {
   setLngLat: vi.fn().mockReturnThis(),
@@ -104,6 +106,49 @@ describe("GeoTrace", () => {
       props: { data: fc, sourceFile: "/traces/example.geojson", fullscreenLabel: "" },
     });
     expect(wrapper.find(".geotrace-fullscreen").exists()).toBe(false);
+  });
+
+  it("uses the map element for MapLibre and the wrapper for fullscreen", async () => {
+    const wrapper = mount(GeoTrace, {
+      props: { data: fc, sourceFile: "/traces/example.geojson" },
+    });
+    const root = wrapper.find(".geotrace");
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(root.element, "requestFullscreen", {
+      value: requestFullscreen,
+      configurable: true,
+    });
+    Object.defineProperty(document, "fullscreenElement", {
+      value: null,
+      configurable: true,
+    });
+
+    try {
+      expect(vi.mocked(maplibregl.Map).mock.calls[0][0].container).toBe(
+        wrapper.find(".geotrace-map").element,
+      );
+      await wrapper.find(".geotrace-fullscreen").trigger("click");
+      expect(requestFullscreen).toHaveBeenCalledOnce();
+    } finally {
+      wrapper.unmount();
+      Reflect.deleteProperty(document, "fullscreenElement");
+    }
+  });
+
+  it("toggles a CSS fullscreen fallback when the Fullscreen API is unavailable", async () => {
+    const wrapper = mount(GeoTrace, {
+      props: { data: fc, sourceFile: "/traces/example.geojson" },
+    });
+    const button = wrapper.find(".geotrace-fullscreen");
+
+    await button.trigger("click");
+    expect(wrapper.find(".geotrace").classes()).toContain("geotrace--pseudo-fullscreen");
+    expect(button.attributes("title")).toBe("Exit fullscreen");
+    expect(mapStubs.resize).toHaveBeenCalled();
+
+    await button.trigger("click");
+    expect(wrapper.find(".geotrace").classes()).not.toContain("geotrace--pseudo-fullscreen");
+    expect(button.attributes("title")).toBe("Enter fullscreen");
   });
 
   it("renders points of interest as a circle layer with a name popup", () => {

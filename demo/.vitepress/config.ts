@@ -17,6 +17,17 @@ export default defineConfig({
       },
     },
   },
+  themeConfig: {
+    socialLinks: [
+      {
+        icon: "github",
+        link: "https://github.com/Naedri/vitepress-plugin-geotrace",
+      },
+    ],
+    footer: {
+      copyright: "License MIT",
+    },
+  },
   markdown: {
     config(md) {
       geoTracePlugin(md, {
